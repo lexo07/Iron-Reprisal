@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="iron_reprisal"
+version="${modVersion}"
+displayName="Iron Reprisal"
+authors="lexlavelock"
+displayURL="https://github.com/lexo07/Iron-Reprisal"
+description="Timed parries, weapon guards and shield bashes for Minecraft."
+[[mixins]]
+config="iron_reprisal.mixins.json"
+[[dependencies.iron_reprisal]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+side="BOTH"
+[[dependencies.iron_reprisal]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+side="BOTH"

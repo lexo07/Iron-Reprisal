@@ -1,0 +1,82 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.49-beta'
+}
+
+version = '1.0.0'
+group = 'io.github.lexlavelock'
+base.archivesName = 'iron-reprisal-neoforge-1.21.1'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge.version = '21.1.268'
+
+def modsDir = file(findProperty('modsDir') ?: 'libs')
+def integrationMods = fileTree(modsDir) {
+    include 'emf_compat_core*.jar', 'hackersandslashers-*.jar', 'ParCool-*.jar',
+            'punchy-*.jar', 'spartanshieldsunofficial-*.jar',
+            'spartan_weaponry_unofficial-*.jar'
+}
+
+dependencies {
+    compileOnly integrationMods
+}
+
+tasks.named('processResources') {
+    inputs.property('modVersion', project.version)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(modVersion: project.version)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-proc:none')
+}
+
+tasks.withType(Jar).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+def guardTest = tasks.register('testGuard', JavaExec) {
+    dependsOn testClasses
+    classpath = files(sourceSets.main.output, sourceSets.test.output)
+    mainClass = 'io.github.lexlavelock.ironreprisal.GuardCycleTest'
+}
+def artifact = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def checkMod = tasks.register('checkMod') {
+    group = 'verification'
+    description = 'Verify the published mod identity and both hands of every Punchy guard.'
+    dependsOn tasks.named('jar')
+    inputs.file(artifact)
+    doLast {
+        new java.util.zip.ZipFile(artifact.get().asFile).withCloseable { zip ->
+            def read = { String path ->
+                def entry = zip.getEntry(path)
+                if (!entry?.size) throw new GradleException("Missing ${path}")
+                zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
+            }
+            def meta = read('META-INF/neoforge.mods.toml').split('\\[\\[dependencies\\.')[0]
+            if (meta.count('[[mods]]') != 1 || !meta.contains('modId="iron_reprisal"') ||
+                    !meta.contains('version="' + project.version + '"')) {
+                throw new GradleException('Unexpected Iron Reprisal metadata')
+            }
+            read('assets/iron_reprisal/lang/en_us.json')
+            read('data/iron_reprisal/tags/item/weapons.json')
+            def path = 'assets/minecraft/punchy/animations/iron_reprisal_guard.animation.json'
+            def clips = new groovy.json.JsonSlurper().parseText(read(path)).animations
+            ['single', 'cross', 'high', 'shaft', 'brace'].each { style ->
+                ['left', 'right'].each { hand ->
+                    def name = "iron_reprisal_guard_${style}_${hand}"
+                    def bones = clips[name]?.bones
+                    def support = hand == 'left' ? 'right' : 'left'
+                    if (!bones?."${hand}_arm" || !bones?."itemgrip_${hand}" ||
+                            (style != 'single' && !bones?."${support}_arm")) {
+                        throw new GradleException("Missing guard tracks for ${name}")
+                    }
+                }
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn guardTest, checkMod }

@@ -1,0 +1,318 @@
+package io.github.lexlavelock.ironreprisal;
+
+import io.github.lexlavelock.ironreprisal.GuardCycle.Phase;
+import io.github.lexlavelock.ironreprisal.GuardNetwork.*;
+import java.util.*;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.*;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+@EventBusSubscriber(modid = IronReprisal.ID)
+public final class Defense {
+  /** Equipment integrations can adjust a perfect parry without intercepting damage twice. */
+  public static final class PerfectParry extends Event {
+    public final ServerPlayer defender;
+    public final LivingEntity attacker;
+    public int ticks;
+
+    PerfectParry(ServerPlayer defender, LivingEntity attacker, int ticks) {
+      this.defender = defender;
+      this.attacker = attacker;
+      this.ticks = ticks;
+    }
+  }
+
+  private static final class State {
+    final GuardCycle clock = new GuardCycle();
+    long sequence, lastPress, lastTick = Long.MIN_VALUE;
+    ItemStack stack = ItemStack.EMPTY;
+    InteractionHand hand;
+    boolean shield;
+
+    Signal message(ServerPlayer p, Cue cue) {
+      return GuardNetwork.signal(
+          p, sequence, cue, hand == InteractionHand.OFF_HAND, Item.getId(stack.getItem()));
+    }
+
+    void show(ServerPlayer p, Cue cue) {
+      PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, message(p, cue));
+    }
+
+    boolean valid(ServerPlayer p) {
+      return hand != null
+          && !stack.isEmpty()
+          && p.getItemInHand(hand) == stack
+          && p.isAlive()
+          && !p.isSpectator()
+          && !CombatStatus.stunned(p)
+          && Loadout.eligible(p, stack)
+          && (!p.isUsingItem() || p.getUseItem() == stack && shield);
+    }
+  }
+
+  private static final Map<ServerPlayer, State> states = new WeakHashMap<>();
+
+  private static long now(ServerPlayer p) {
+    return p.level().getGameTime();
+  }
+
+  public static boolean guarding(ServerPlayer p) {
+    var s = states.get(p);
+    return s != null && s.clock.held() && s.valid(p);
+  }
+
+  public static boolean shieldGuard(ServerPlayer p) {
+    return guarding(p) && states.get(p).shield;
+  }
+
+  public static boolean isShieldBlocking(ServerPlayer p) {
+    return shieldGuard(p) && states.get(p).clock.phase(now(p)) == Phase.BLOCK;
+  }
+
+  public static long inputId(ServerPlayer p) {
+    var s = states.get(p);
+    return s == null ? 0 : s.sequence;
+  }
+
+  public static boolean guardBreakPending(ServerPlayer p) {
+    var s = states.get(p);
+    return s != null && s.clock.phase(now(p)) == Phase.BROKEN;
+  }
+
+  public static Phase phase(ServerPlayer p) {
+    var s = states.get(p);
+    return s == null ? Phase.IDLE : s.clock.phase(now(p));
+  }
+
+  public static void input(ServerPlayer p, Input m) {
+    State s = states.computeIfAbsent(p, k -> new State());
+    if (!m.down()) {
+      if (m.seq() == s.sequence && s.clock.held()) {
+        s.clock.release();
+        if (s.shield && p.getUseItem() == s.stack) p.stopUsingItem();
+        if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
+      }
+      return;
+    }
+    if (m.seq() <= s.lastPress) return;
+    s.lastPress = m.seq();
+    settle(p, s);
+    if (!begin(p, s, m))
+      PacketDistributor.sendToPlayer(p, GuardNetwork.signal(p, m.seq(), Cue.REJECT, false, 0));
+  }
+
+  private static boolean begin(ServerPlayer p, State s, Input m) {
+    long t = now(p);
+    if (t == s.lastTick
+        || !p.isAlive()
+        || p.isSpectator()
+        || CombatStatus.stunned(p)
+        || ShieldBash.active(p)) return false;
+    InteractionHand hand = m.off() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    ItemStack stack = p.getItemInHand(hand);
+    if (hand != Loadout.choose(p) || Item.getId(stack.getItem()) != m.item()) return false;
+    boolean shield = Loadout.shield(stack);
+    if (p.isUsingItem() && (!shield || p.getUseItem() != stack)) return false;
+    if (!s.clock.begin(
+        t,
+        Rules.perfect.get(),
+        Rules.window.get(),
+        Rules.parry.get() && Endurance.available(p) >= Rules.cost.get())) return false;
+    s.lastTick = t;
+    s.sequence = m.seq();
+    s.hand = hand;
+    s.stack = stack;
+    s.shield = shield;
+    if (shield && !p.isUsingItem()) p.startUsingItem(hand);
+    p.setSprinting(false);
+    s.show(p, Cue.RAISE);
+    return true;
+  }
+
+  public static void interrupt(ServerPlayer p, int ticks) {
+    var s = states.computeIfAbsent(p, k -> new State());
+    s.clock.interrupt(now(p), ticks);
+    if (s.hand != null) {
+      if (s.shield && p.getUseItem() == s.stack) p.stopUsingItem();
+      clear(p, s, ShieldBash.active(p) ? Cue.LOWER : Cue.BREAK);
+    }
+  }
+
+  private static void clear(ServerPlayer p, State s, Cue cue) {
+    s.show(p, cue);
+    s.hand = null;
+    s.stack = ItemStack.EMPTY;
+    s.shield = false;
+  }
+
+  private static void settle(ServerPlayer p, State s) {
+    if (s.hand == null) return;
+    if (s.clock.settle(now(p), Rules.recovery.get())) Endurance.spend(p, Rules.cost.get());
+    if (!s.valid(p) || (s.shield && s.clock.held() && !p.isUsingItem())) {
+      s.clock.interrupt(now(p), Rules.recovery.get());
+      clear(p, s, Cue.LOWER);
+    } else if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
+  }
+
+  @SubscribeEvent
+  public static void update(PlayerTickEvent.Post e) {
+    if (e.getEntity() instanceof ServerPlayer p) {
+      var state = states.get(p);
+      if (state != null && state.hand != null) settle(p, state);
+    }
+  }
+
+  @SubscribeEvent
+  public static void tracked(PlayerEvent.StartTracking e) {
+    if (e.getEntity() instanceof ServerPlayer p
+        && e.getTarget() instanceof ServerPlayer actor
+        && guarding(actor))
+      PacketDistributor.sendToPlayer(p, states.get(actor).message(actor, Cue.RAISE));
+  }
+
+  @SubscribeEvent
+  public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+    states.remove(e.getEntity());
+  }
+
+  @SubscribeEvent
+  public static void die(LivingDeathEvent e) {
+    if (e.getEntity() instanceof ServerPlayer p) states.remove(p);
+  }
+
+  @SubscribeEvent
+  public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+    if (e.getEntity() instanceof ServerPlayer p) {
+      interrupt(p, 0);
+      states.remove(p);
+    }
+  }
+
+  @SubscribeEvent
+  public static void attack(AttackEntityEvent e) {
+    if (CombatStatus.stunned(e.getEntity())
+        || (e.getEntity() instanceof ServerPlayer p && guarding(p))) e.setCanceled(true);
+  }
+
+  public static boolean facing(Vec3 look, Vec3 incoming, boolean vertical, double angle) {
+    if (!vertical) {
+      look = new Vec3(look.x, 0, look.z);
+      incoming = new Vec3(incoming.x, 0, incoming.z);
+    }
+    return incoming.lengthSqr() < 1.e-8
+        || look.normalize().dot(incoming.normalize()) + 1.e-7 >= Math.cos(Math.toRadians(angle));
+  }
+
+  @SubscribeEvent(priority = EventPriority.HIGHEST)
+  public static void incoming(LivingIncomingDamageEvent e) {
+    DamageSource src = e.getSource();
+    if (src.getDirectEntity() instanceof LivingEntity a
+        && CombatStatus.stunned(a)
+        && !src.is(DamageTypes.THORNS)) {
+      e.setCanceled(true);
+      return;
+    }
+    if (!(e.getEntity() instanceof ServerPlayer p)
+        || e.getAmount() <= 0
+        || src.is(DamageTypes.THORNS)
+        || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+    State s = states.get(p);
+    if (s == null || s.hand == null) return;
+    settle(p, s);
+    Phase phase = s.clock.phase(now(p));
+    if (phase == Phase.IDLE || phase == Phase.BROKEN) return;
+    boolean perfect = phase == Phase.PERFECT;
+    boolean block = phase == Phase.BLOCK;
+    boolean fall = src.is(DamageTypes.FALL), blast = src.is(DamageTypeTags.IS_EXPLOSION);
+    boolean shot = src.is(DamageTypeTags.IS_PROJECTILE);
+    if (fall) {
+      if (!Rules.falls.get() || !perfect || p.getXRot() < 45) return;
+    } else {
+      if (src.is(DamageTypeTags.BYPASSES_SHIELD)
+          || src.getEntity() == p
+          || (blast && !Rules.blasts.get())
+          || (shot && !Rules.projectiles.get())
+          || (!shot && !blast && !(src.getDirectEntity() instanceof LivingEntity))) return;
+      Vec3 at = src.getSourcePosition();
+      if (at == null && src.getDirectEntity() != null) at = src.getDirectEntity().position();
+      if (at == null) return;
+      Vec3 direction = at.subtract(p.getEyePosition());
+      if (shot
+          && src.getDirectEntity() instanceof Projectile proj
+          && proj.getDeltaMovement().lengthSqr() > .001)
+        direction = proj.getDeltaMovement().scale(-1);
+      if (!facing(p.getLookAngle(), direction, shot || blast, Rules.arc.get())) return;
+    }
+    if (block && !Rules.block.get()) return;
+    if (block && !s.shield) e.setAmount((float) (e.getAmount() * (1 - Rules.reduction.get())));
+    else e.setCanceled(true);
+    if (!block) s.clock.intercept(now(p), Rules.follow.get());
+    if (!block && !blast && src.getDirectEntity() instanceof Projectile proj) {
+      double speed = Math.clamp(proj.getDeltaMovement().length(), .4, 4);
+      proj.setOwner(p);
+      proj.shoot(p.getLookAngle().x, p.getLookAngle().y, p.getLookAngle().z, (float) speed, 0);
+      proj.hasImpulse = true;
+      proj.hurtMarked = true;
+    }
+    if (!block && !shot && !blast && src.getDirectEntity() instanceof LivingEntity attacker) {
+      boolean immune = CombatStatus.immune(attacker);
+      if (perfect && !immune) {
+        int base = s.shield ? Rules.shieldStun.get() : Rules.weaponStun.get();
+        var bonus = NeoForge.EVENT_BUS.post(new PerfectParry(p, attacker, base));
+        CombatStatus.stagger(attacker, Math.clamp(bonus.ticks, 0, 240));
+      }
+      if (!immune)
+        attacker.knockback(
+            perfect ? .49 : .23, p.getX() - attacker.getX(), p.getZ() - attacker.getZ());
+      float damage = (float) Math.min(Rules.cap.get(), e.getAmount() * Rules.reflect.get());
+      if (perfect && damage > 0) attacker.hurt(p.damageSources().thorns(p), damage);
+    }
+    if (perfect && s.shield && !fall) pulse(p, src.getDirectEntity(), e.getAmount());
+    if (fall) p.resetFallDistance();
+    var cue = block ? Cue.BLOCK : perfect ? Cue.PERFECT : Cue.PARRY;
+    s.show(p, cue);
+    Impact.guard(p, cue, s.shield, fall);
+    int wear = perfect ? 1 : block ? 4 : 2;
+    s.stack.hurtAndBreak(
+        wear,
+        p,
+        s.hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
+    if (s.stack.isEmpty()) interrupt(p, Rules.lock.get());
+    else if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
+  }
+
+  /** The direct attacker already received a counter. Catch nearby hostiles in front once. */
+  private static void pulse(ServerPlayer p, Entity direct, float incoming) {
+    double radius = Rules.wave.get();
+    if (radius <= 0) return;
+    var area = p.getBoundingBox().inflate(radius);
+    float amount = (float) Math.min(Rules.cap.get(), incoming * Rules.pulseDamage.get());
+    for (var mob : p.level().getEntitiesOfClass(Mob.class, area)) {
+      if (mob == direct
+          || !mob.isAlive()
+          || mob.isAlliedTo(p)
+          || CombatStatus.immune(mob)
+          || !(mob instanceof net.minecraft.world.entity.monster.Enemy || mob.getTarget() == p)
+          || mob instanceof OwnableEntity pet && pet.getOwner() != null
+          || mob.distanceToSqr(p) > radius * radius
+          || !facing(p.getLookAngle(), mob.position().subtract(p.position()), false, 45)
+          || !p.hasLineOfSight(mob)) continue;
+      CombatStatus.stagger(mob, Rules.shieldStun.get());
+      mob.knockback(.35, p.getX() - mob.getX(), p.getZ() - mob.getZ());
+      if (amount > 0) mob.hurt(p.damageSources().thorns(p), amount);
+    }
+  }
+}
