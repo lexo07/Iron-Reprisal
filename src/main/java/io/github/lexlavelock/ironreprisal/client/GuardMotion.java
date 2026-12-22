@@ -122,9 +122,9 @@ final class GuardMotion {
     ModelPart[] parts =
         model instanceof PlayerModel<?> pm
             ? new ModelPart[] {
-              body, arm, support, model.head, model.hat, pm.jacket, pm.rightSleeve, pm.leftSleeve
+              body, arm, support, pm.jacket, pm.rightSleeve, pm.leftSleeve
             }
-            : new ModelPart[] {body, arm, support, model.head, model.hat};
+            : new ModelPart[] {body, arm, support};
     PartPose[] before = new PartPose[parts.length];
     for (int i = 0; i < parts.length; i++) before[i] = parts[i].storePose();
     var last = ready.get(p);
@@ -145,19 +145,11 @@ final class GuardMotion {
                 - .04f * follow
                 + .12f * hit
                 + .018f * m.drift);
-    float lean = .096f * f + .045f * follow - .205f * hit + .014f * m.breath;
-    if (m.dual()) {
-      turn += side * (-.095f * arc + .055f * follow);
-      lean += .09f * arc - .04f * follow + .06f * m.drop;
-    }
-    float shift = -10 * lean;
+    if (m.dual()) turn += side * (-.095f * arc + .055f * follow);
+    // Keep the player's existing stance. Only the shoulders and wrists take the hit.
     body.yRot += turn;
-    body.xRot += lean;
-    body.z += shift;
-    model.head.z += shift;
-    model.hat.z += shift;
-    arm.z += shift + .9f * hit + side * 5 * Mth.sin(turn);
-    support.z += shift + (m.dual() ? .9f * hit : 0) - side * 5 * Mth.sin(turn);
+    arm.z += .9f * hit + side * 5 * Mth.sin(turn);
+    support.z += (m.dual() ? .9f * hit : 0) - side * 5 * Mth.sin(turn);
     arm.x += side * 5 * (1 - Mth.cos(turn));
     support.x -= side * 5 * (1 - Mth.cos(turn));
     arm.y += .32f * arc - .32f * follow + .36f * hit;
@@ -181,7 +173,7 @@ final class GuardMotion {
     y += pitch + 1.45f * arc - .72f * follow - .33f * m.breath + 1.22f * hit + 1.7f * m.drop;
     float x = (m.dual() ? -1.0f : -.52f) - 2.15f * arc + .23f * m.drift - .95f * hit;
     if (m.dual()) y += .95f * arc - .45f * follow;
-    float z = shift - 9.1f + 2.2f * hit;
+    float z = -9.1f + 2.2f * hit;
     roll += .075f * follow - .27f * arc + .035f * m.breath + .15f * hit;
     aim(arm, f, side * x, y, z, side * roll);
     if (m.dual()) {

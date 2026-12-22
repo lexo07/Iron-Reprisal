@@ -2,25 +2,20 @@
 
 ## [1.0.0](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.0)
 
-The first release of Iron Reprisal for **Minecraft Java 1.21.1 on NeoForge**.
+### Added
 
-### Guarding and parrying
+- Weapon and shield guards with a three-hit limit. A successful parry preserves a block.
+- A 350 ms parry window. The first 200 ms count as a perfect parry and return half the incoming melee damage, up to 25 damage.
+- Shield bashes with separate reach, damage and cooldowns for light, standard and tower shields.
+- A melee crosshair that shows swing width and recovery, plus a separate shot guide for bows and crossbows.
 
-- Raise a weapon or shield to block. Time it just before impact to parry a melee attack or send a projectile back where you’re aiming.
-- A perfect parry staggers the attacker and returns part of the damage. A perfect shield parry can also push back nearby enemies.
-- Your guard breaks after three blocks or when you run out of stamina. Lower it between hits to recover.
-- Bash with a shield to step forward and knock an enemy back. Light, standard and tower shields each have their own reach, damage and cooldown.
+### Fixed
 
-### Combat and aiming
+- The player stays upright while guarding and parrying. The arms and weapon still recoil on impact.
+- Fixed the sword swinging out of view when guarding without Punchy.
 
-- The melee crosshair shows swing width, recovery and targets within reach. Hold a shield to see how many blocks you have left.
-- Draw a bow or load a crossbow to see the path of your shot. The guide and the melee crosshair can be turned off separately.
-- With vanilla combat, a swing can catch a monster just off center. Server owners can disable this in the [settings](DEVELOPMENT.md#server-settings).
+### Compatibility
 
-### Playing with other mods
+- Added first-person guard and bash animations for Punchy, two-handed guards for Hackers & Slashers and shared stamina with ParCool.
 
-- Punchy adds first-person guards, impacts and bashes. Hackers & Slashers adds two-handed guard poses and a charge meter.
-- With HnS Integration, a glint warns you of an incoming swing. When several enemies attack together, the warning sounds only once.
-- ParCool shares stamina between guarding and movement. Spartan shields use the same bash controls as a vanilla shield.
-
-[Controls, timing and compatibility](README.md)
+[Controls and timing](README.md#timing-a-parry) · [Settings](DEVELOPMENT.md)

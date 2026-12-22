@@ -10,16 +10,20 @@
   <strong>Minecraft Java 1.21.1 &nbsp;·&nbsp; NeoForge &nbsp;·&nbsp; Singleplayer and multiplayer</strong><br>
   <a href="https://github.com/lexo07/Iron-Reprisal/releases/latest"><strong>Download Iron Reprisal</strong></a> &nbsp;·&nbsp;
   <a href="DEVELOPMENT.md">Settings and setup</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
+  <a href="#playing-with-other-mods">Optional mods</a>
 </p>
 
 > The first arrow knocked me off the bridge. The second one went back to the skeleton.
 
 **Iron Reprisal** lets you parry with a weapon or shield. Catch a swing at the last moment to stagger your attacker, or bash an enemy out of the way when you need room to breathe.
 
-| Parry with a sword | Bash with a shield |
+| Sword parry | Shield bash |
 | :---: | :---: |
-| ![A sword parry stops a vindicator’s axe and knocks it back.](docs/parry.gif) | ![A player steps forward and drives a shield into a charging vindicator.](docs/bash.gif) |
+| ![First-person sword parry against a vindicator.](docs/parry.gif) | ![First-person shield bash against a charging vindicator.](docs/bash.gif) |
+| ![Side view of the sword catching the axe and pushing it away.](docs/parry-side.gif) | ![Side view of the player stepping into the shield bash.](docs/bash-side.gif) |
+
+*The first-person animations shown here use [Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy). The third-person poses are part of Iron Reprisal.*
 
 ## Getting started
 
@@ -92,7 +96,7 @@ You can [turn off the shot guide, change the crosshair or disable camera movemen
 
 ## Playing with other mods
 
-### Recommended
+### Recommended optional mods
 
 - **Punchy** - adds first-person animations for raising your guard, taking a hit, parrying and bashing.
 - **Hackers & Slashers** - adds two-handed guards for heavy weapons. Leave your offhand empty to brace the handle with both hands.

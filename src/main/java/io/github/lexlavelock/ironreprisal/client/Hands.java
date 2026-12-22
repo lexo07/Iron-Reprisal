@@ -396,12 +396,17 @@ public final class Hands {
         || (lowering.containsKey(p) && ModList.get().isLoaded("punchy") && punchyRelease)) return;
     float sign = frame.right() ? 1 : -1;
     float f = frame.weight();
+    // Vanilla applies this hand offset after the hook. Rotate around the hand,
+    // not the camera, or the blade swings above the viewport during a parry.
+    float hit = frame.impact();
     stack.translate(
-        -sign * .39 * f,
-        .10 * f + .016 * frame.breath() - .05 * frame.impact(),
-        .125 * frame.impact());
+        sign * (.56f - .34f * f + .02f * frame.drift() + .03f * hit),
+        -.52f + .29f * f + .016f * frame.breath() - .05f * hit - .04f * frame.drop(),
+        -.72f + .11f * hit);
     stack.mulPose(Axis.ZP.rotationDegrees(sign * (67 * f + 5 * frame.impact())));
     stack.mulPose(Axis.XP.rotationDegrees(-18 * f));
+    stack.mulPose(Axis.YP.rotationDegrees(sign * (34 * f - 4 * hit)));
+    stack.translate(-sign * .56f, .52f, .72f);
   }
 
   static Runnable pose(Player p, HumanoidModel<?> model, float partial) {
