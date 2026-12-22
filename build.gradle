@@ -3,7 +3,8 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.49-beta'
 }
 
-version = '1.0.0'
+// The combat pack's existing integrations require the 2.x version line.
+version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.4' : '1.0.0'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 
@@ -62,6 +63,25 @@ def checkMod = tasks.register('checkMod') {
                 throw new GradleException('Unexpected Iron Reprisal metadata')
             }
             read('assets/iron_reprisal/lang/en_us.json')
+            def icon = 'iron_reprisal.png'
+            if (!meta.contains('logoFile="' + icon + '"') || !zip.getEntry(icon)?.size) {
+                throw new GradleException('Missing mod icon')
+            }
+            def sprites = new groovy.json.JsonSlurper().parseText(read('assets/iron_reprisal/particles/contact.json')).textures
+            def impact = ['flash', 'heat'].collectMany { layer -> (0..5).collect { "iron_reprisal:impact/${layer}_${it}".toString() } }
+            def windup = ['glint', 'glow'].collectMany { layer -> (0..5).collect { "iron_reprisal:impact/${layer}_${it}".toString() } }
+            if (sprites != impact + ['iron_reprisal:impact/cinder', 'iron_reprisal:spark', 'iron_reprisal:halo'] + windup) {
+                throw new GradleException('Incorrect parry and windup sprite order')
+            }
+            sprites.each { sprite ->
+                def entry = zip.getEntry('assets/iron_reprisal/textures/particle/' + sprite.split(':')[1] + '.png')
+                if (!entry?.size) throw new GradleException("Missing particle ${sprite}")
+                if (sprite.startsWith('iron_reprisal:impact/') && !sprite.endsWith('/cinder')) {
+                    def image = zip.getInputStream(entry).withCloseable { javax.imageio.ImageIO.read(it) }
+                    if (image?.width != 96 || image?.height != 96)
+                        throw new GradleException("Parry and warning frames must be 96 x 96: ${sprite}")
+                }
+            }
             read('data/iron_reprisal/tags/item/weapons.json')
             def path = 'assets/minecraft/punchy/animations/iron_reprisal_guard.animation.json'
             def clips = new groovy.json.JsonSlurper().parseText(read(path)).animations

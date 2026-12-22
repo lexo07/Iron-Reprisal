@@ -1,0 +1,35 @@
+package io.github.lexlavelock.ironreprisal;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+public final class SightOptions {
+  private static final ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+  public static final ModConfigSpec.BooleanValue enabled =
+      b.comment("Use the melee crosshair. Disable to keep the vanilla crosshair.")
+          .define("combatCrosshair", true);
+  public static final ModConfigSpec.BooleanValue guard =
+      b.comment("Show guard points with a shield in either hand and guard stamina without ParCool.")
+          .define("guardMeter", true);
+  public static final ModConfigSpec.BooleanValue shake =
+      b.comment("Nudge the crosshair one or two pixels on impact. This does not move the camera.")
+          .define("crosshairShake", true);
+  public static final ModConfigSpec.BooleanValue warning =
+      b.comment("Show a glint on a mob's attacking hand as it winds up.")
+          .define("mobAttackGlint", true);
+  public static final ModConfigSpec.DoubleValue warningVolume =
+      b.comment("HnS Integration's attack warning volume. 0 mutes it, 1 uses the original volume.")
+          .defineInRange("mobWarningVolume", .4d, 0d, 1d);
+  public static final ModConfigSpec.BooleanValue shotGuide =
+      b.comment("Preview the shot from a drawn bow or loaded crossbow.")
+          .define("shotPreview", true);
+  public static final ModConfigSpec.BooleanValue hands =
+      b.comment("Show the wide crosshair when fighting empty-handed.")
+          .define("unarmedCrosshair", true);
+  public static final ModConfigSpec.DoubleValue scale =
+      b.comment("Width of the two swing brackets. Does not change hit detection.")
+          .defineInRange("bracketScale", 1d, .4, 1.6);
+  public static final ModConfigSpec.BooleanValue reach =
+      b.comment("Show melee reach in blocks below the reticle.")
+          .define("showReachNumber", false);
+  public static final ModConfigSpec spec = b.build();
+}

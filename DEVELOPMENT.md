@@ -1,6 +1,38 @@
-# Working on Iron Reprisal
+# Iron Reprisal settings and setup
 
 Iron Reprisal runs on Minecraft Java Edition 1.21.1 with NeoForge 21.1. Its mod ID is `iron_reprisal`. The stagger effect is `iron_reprisal:stagger`.
+
+## Client settings
+
+Start Minecraft once, then open `config/iron_reprisal-client.toml`. Each player can choose their own display settings.
+
+| Setting | Default | What it changes |
+| --- | ---: | --- |
+| `combatCrosshair` | true | Turn off to use the vanilla crosshair. |
+| `shotPreview` | true | Show the path and landing point of a bow or crossbow shot. |
+| `guardMeter` | true | Show the three shield icons and the built-in stamina bar. |
+| `bracketScale` | 1.0 | Adjust the width of the brackets without changing which enemies you can hit. |
+| `showReachNumber` | false | Show your reach in blocks. |
+| `unarmedCrosshair` | true | Use the melee crosshair when fighting bare-handed. |
+| `crosshairShake` | true | Move the crosshair slightly on impact. Camera movement has a separate switch. |
+| `mobAttackGlint` | true | Show the warning glint with HnS Integration. |
+| `mobWarningVolume` | 0.4 | Change the warning volume. Use 0 to mute it or 1 for full volume. |
+
+### Shot guide
+
+The guide estimates the center shot, including bow draw, arrow drop, water drag and projectile speed bonuses from Gilded Fate. A loaded firework uses its average fuse time. Multishot shows the middle shot. Weapons that replace vanilla launch physics may land elsewhere.
+
+### Attack warnings
+
+With HnS Integration, a four-point glint brightens on a mob’s hand just before it strikes. The server’s `particles` setting must be on.
+
+Warning sounds are at least 700 ms apart at 20 ticks per second. Warnings that repeat within 1.6 seconds play more softly. Your own parries keep their normal volume.
+
+### Camera and sound
+
+To turn off camera movement, set `enabled` to `false` in `config/iron_reprisal/impact.json`.
+
+The default sounds use Minecraft’s sound events. To use your own recordings, open `config/iron_reprisal/local-audio.json`. Set `archive` to the full path of a ZIP and `folder` to the sound directory inside it. Missing Ogg files fall back to the default sounds.
 
 ## Server settings
 
@@ -12,6 +44,12 @@ Open `serverconfig/iron_reprisal-server.toml` in your world folder. Durations ar
 | `parryTicks` | 7 | Total parry window, including the perfect parry |
 | `followThroughTicks` | 5 | Protection against a flurry of hits after a parry |
 | `missRecovery` | 10 | Time before you can parry again after a miss |
+| `missStamina` | 10 | Stamina points spent when a parry window expires without a hit |
+| `blockStaminaPercent` | 20 | Percent of maximum stamina spent on each normal block |
+| `holdStaminaPerSecond` | 5 | Percent of maximum stamina spent per second of sustained blocking |
+| `breakTicks` | 15 | Lockout before guard points start recovering after a break |
+| `guardPointRecoveryTicks` | 40 | Time with guard lowered to recover one shield |
+| `vanillaSwingCone` | true | Let missed swings catch one visible monster when HnS is absent |
 | `weaponReduction` | 0.6 | Fraction of a hit that a weapon blocks |
 | `weaponStagger` | 15 | Stagger from a perfect weapon parry |
 | `shieldStagger` | 30 | Stagger from a perfect shield parry |
@@ -19,12 +57,6 @@ Open `serverconfig/iron_reprisal-server.toml` in your world folder. Durations ar
 | `perfectFalls` | true | Whether you can parry a landing |
 
 See [Rules.java](src/main/java/io/github/lexlavelock/ironreprisal/Rules.java) for the full list and allowed values.
-
-## Camera and sound
-
-To turn off camera movement, set `enabled` to `false` in `config/iron_reprisal/impact.json` on your client.
-
-The default sounds use Minecraft’s sound events. To use your own recordings, set `archive` to the full path of a ZIP and `folder` to the sound directory inside it in `config/iron_reprisal/local-audio.json`. Missing Ogg files fall back to the default sounds.
 
 ## Modpack support
 
@@ -46,4 +78,6 @@ To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Co
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The JAR appears in `build/libs/`. The build runs `testGuard` to check parry timing and recovery, and `checkMod` to verify the mod ID, version, resources and left- and right-handed Punchy tracks.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.0.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, matching 96 × 96 parry and warning frames, and left- and right-handed Punchy tracks.
+
+For the Ember & Iron pack, pass `-PcombatPack=true`. This keeps the version in the 2.x range required by HnS Integration and Local Effects. Install only one build.

@@ -1,59 +1,72 @@
-<h1 align="center">Iron Reprisal</h1>
-<p align="center"><em>Reprisal</em> (ri-PRY-zuhl) · <em>an act of retaliation.</em></p>
+<h1 align="center"><img src="docs/iron-reprisal.png" width="744" alt="Iron Reprisal"></h1>
 
-> The first arrow knocked me off the bridge.
->
-> By the time I climbed back up, the skeleton had another one drawn.
->
-> I caught it on the edge of my sword and sent it back.
+<p align="center">
+  <a href="https://github.com/lexo07"><picture><source media="(max-width: 560px)" srcset="docs/buttons/github-compact.png"><img src="docs/buttons/github.png" alt="GitHub · lexo07"></picture></a>
+  <a href="https://discord.gg/CzkPEhrVDC"><picture><source media="(max-width: 560px)" srcset="docs/buttons/discord-compact.png"><img src="docs/buttons/discord.png" alt="Join the Discord server"></picture></a>
+  <a href="https://x.com/Iexo07"><picture><source media="(max-width: 560px)" srcset="docs/buttons/twitter-compact.png"><img src="docs/buttons/twitter.png" alt="Twitter / X · @Iexo07"></picture></a>
+</p>
 
-**Iron Reprisal** lets you turn a well-timed block into a counterattack. Parry a sword swing to leave your opponent open, send an arrow back at the archer, or use your shield to make room when you’re surrounded.
+<p align="center">
+  <strong>Minecraft Java 1.21.1 &nbsp;·&nbsp; NeoForge &nbsp;·&nbsp; Singleplayer and multiplayer</strong><br>
+  <a href="https://github.com/lexo07/Iron-Reprisal/releases/latest"><strong>Download Iron Reprisal</strong></a> &nbsp;·&nbsp;
+  <a href="DEVELOPMENT.md">Settings and setup</a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-**Minecraft Java Edition 1.21.1 · NeoForge · Singleplayer and multiplayer**
+> The first arrow knocked me off the bridge. The second one went back to the skeleton.
 
-[Download Iron Reprisal](https://github.com/lexo07/Iron-Reprisal/releases/latest) · [Settings and build guide](DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
+**Iron Reprisal** lets you parry with a weapon or shield. Catch a swing at the last moment to stagger your attacker, or bash an enemy out of the way when you need room to breathe.
+
+| Parry with a sword | Bash with a shield |
+| :---: | :---: |
+| ![A sword parry stops a vindicator’s axe and knocks it back.](docs/parry.gif) | ![A player steps forward and drives a shield into a charging vindicator.](docs/bash.gif) |
 
 ## Getting started
 
-Put the JAR in your `mods` folder. For multiplayer, install the same version on the server and each player’s client. All other mods are optional.
-
-Try it against a zombie with an iron sword and an empty offhand. Face the zombie and hold **right-click** as it gets close. You’ll still take some damage, but you’ll see your guard give under the hit. Next time, wait until the zombie is about to hit you. Land the parry and you’ll push its attack away.
+Put the JAR in your `mods` folder. For multiplayer, install the same version on the server and on each player’s client. **No other mods are required.**
 
 | Action | Default control |
 | --- | --- |
-| Guard | Hold **right-click** with a weapon or shield. An offhand shield takes priority. |
-| Parry | Tap **right-click** just before impact. Hold it down to keep blocking afterward. |
+| Guard | Hold **right-click** while facing an attack. A shield in your offhand takes priority. |
+| Parry | Press **right-click** just before the hit lands. Keep holding to block the next swing. |
 | Shield bash | **Left-click** while guarding with a shield. |
-| Guard Only | Hold **Mouse 5** to guard when right-click would use an item or activate an ability. |
+| Guard Only | Hold **Mouse 5** to guard with a weapon that has its own right-click ability. |
 
-Change your keys under **Options → Controls → Key Binds → Iron Reprisal**.
+Change the keys under **Options → Controls → Key Binds → Iron Reprisal**.
 
 ## Timing a parry
 
-You have **350 milliseconds (ms)** from the moment you raise your guard. The first **200 ms** count as a perfect parry.
+Equip a sword, leave your offhand empty and face a zombie. Block early and you’ll still take some damage. Wait until the zombie is about to hit you and you can stop the swing completely.
 
-| Time since you raised your guard | What happens |
-| --- | --- |
-| 0–199 ms | **Perfect parry.** Stop the hit, stagger the attacker and return half the incoming melee damage, up to 25 damage. |
-| 200–349 ms | **Parry.** Stop the hit and push the attacker back. |
-| 350 ms onward | **Block.** Keep holding guard. Weapons reduce incoming damage from the front by 60%. Shields stop the full hit. |
+| Time since you raised your guard | Result | What happens |
+| --- | --- | --- |
+| **0–199 ms** | Perfect parry | Stop the hit, stagger the attacker and return 50% of the incoming melee damage, up to 25 damage. |
+| **200–349 ms** | Parry | Stop the hit and push the attacker back. |
+| **350 ms onward** | Block | A weapon stops 60% of the damage from the front. A shield stops the full hit. |
 
-A perfect melee parry staggers the attacker for **750 ms** with a weapon or **1,500 ms** with a shield. Some enemies resist stagger.
+A perfect parry staggers most enemies for **750 ms** with a weapon or **1,500 ms** with a shield. A shield can also stagger nearby enemies in front of you within five blocks.
 
 <details>
-<summary><strong>More ways to parry</strong></summary>
+<summary><strong>Arrows, follow-up hits and missed parries</strong></summary>
 
-- **Arrows.** Face the shot and aim where you want the arrow to go. A normal parry is enough to send it back.
-- **Groups.** A perfect shield parry can knock back and stagger other enemies in front of you within five blocks. Tamed pets are safe.
-- **Fast attacks.** After a successful parry, you have 250 ms of protection against follow-up hits. Extra hits don’t extend it.
-- **Missed timing.** If nothing hits your guard during the parry window, you can still block. Wait 500 ms after the window closes before trying another parry.
-- **Falls.** Look down at least 45 degrees and time a perfect parry just before landing to avoid fall damage.
+- **Arrows** fly back in the direction you’re looking. Face the shot and aim at the archer as you parry.
+- **A successful parry** protects you from follow-up hits for 250 ms. Extra hits don’t reset that timer.
+- **A missed parry** costs 10 stamina. You can keep blocking, but you’ll need to wait 500 ms after the window closes to parry again.
+- **A hard landing** can be parried too. Look down at least 45 degrees and time a perfect parry just before you hit the ground.
 
 </details>
 
+## Guard and stamina
+
+You can block **three hits** before your guard breaks. The third block still protects you. A parry leaves all your remaining blocks intact.
+
+- Each block costs **20%** of your maximum stamina. Holding guard past the parry window costs **5% per second**. Running out breaks your guard early.
+- Lower your guard to recover one block every **2 seconds**. A guard break adds a **750 ms** delay before recovery starts. Release the button and press it again once a block returns.
+- With a shield in either hand, three small shields above the crosshair show how many blocks you have left.
+
 ## Shield bashes
 
-A bash steps you forward and knocks your target back. A buckler is quick enough to interrupt a close attack. A tower shield hits harder, but you’ll have to wait longer before you can bash again.
+A light shield can interrupt a swing at close range. A tower shield takes longer to connect, but hits harder and pushes the enemy farther. A regular Minecraft shield uses the standard timing.
 
 | Shield | Time to hit | Base damage | Cooldown |
 | --- | ---: | ---: | ---: |
@@ -61,20 +74,35 @@ A bash steps you forward and knocks your target back. A buckler is quick enough 
 | Standard | 300 ms | 3 | 2,500 ms |
 | Tower | 350 ms | 4 | 3,500 ms |
 
-The cooldown starts when you begin the bash. All timings here use the default settings at 20 server ticks per second. Each tick lasts 50 ms.
+Cooldowns start when you begin the bash. All timings use the default settings at 20 server ticks per second, or 50 ms per tick.
+
+## Reading the crosshair
+
+The brackets show the width of your swing. Four marks appear around the center when a target is in reach. The lines refill as your weapon recovers. A hit flashes red, and a killing blow holds that flash a little longer.
+
+With **Hackers & Slashers**, the brackets follow your combo and a small bar fills as you charge an attack. With vanilla combat, a swing that would miss can catch one visible monster just off center. It won’t pick a player or pet for you.
+
+### Bows and crossbows
+
+<p align="center"><img src="docs/shot-guide.gif" width="512" alt="The aiming ring moves from the ground to the target as the bow is drawn."></p>
+
+Follow the faint line to the ring to see where your shot should land. The ring moves as you draw your bow. A loaded crossbow shows the same guide. If the guide fades, sneak to bring it back. Arrow spread and moving targets can still throw off a shot.
+
+You can [turn off the shot guide, change the crosshair or disable camera movement](DEVELOPMENT.md#client-settings) separately.
 
 ## Playing with other mods
 
-Recommended:
+### Recommended
 
-- **Punchy** - animates your hands and weapon in first person as you raise your guard, take a hit, parry or bash.
-- **Hackers & Slashers** - gives heavy weapons two-handed guards. Leave your offhand empty so you can brace the weapon with both hands.
-- **ParCool** - makes missed parries and shield bashes cost stamina.
+- **Punchy** - adds first-person animations for raising your guard, taking a hit, parrying and bashing.
+- **Hackers & Slashers** - adds two-handed guards for heavy weapons. Leave your offhand empty to brace the handle with both hands.
+- **ParCool** - shares one stamina bar between movement, guarding and shield bashes.
 
-Compatibility:
+### Compatibility
 
-- **Spartan Shields Unofficial** - uses the same bash controls as vanilla shields. Payback and Firebrand work with bashes.
+- **Spartan Shields Unofficial** - uses the same bash controls as a regular shield. Payback and Firebrand work with bashes.
 - **EMF Compat Core** - keeps third-person guard poses in sync with custom player models.
-- **[Gilded Fate](https://github.com/lexo07/Gilded-Fate)** - lets shield rarity and Ruby gems increase bash damage. Moonstone extends the stagger from a perfect parry.
+- **HnS Integration** - a brief glint on a mob’s weapon hand warns you before a swing. Several enemies can flash at once without playing a sound for every attack.
+- **[Gilded Fate](https://github.com/lexo07/Gilded-Fate)** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a perfect parry’s stagger. The shot guide accounts for projectile speed bonuses.
 
-[License](LICENSE)
+[Settings and build instructions](DEVELOPMENT.md) · [License](LICENSE)

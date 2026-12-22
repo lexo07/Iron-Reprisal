@@ -1,7 +1,6 @@
 package io.github.lexlavelock.ironreprisal;
 
 import java.util.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.*;
 import net.minecraft.tags.TagKey;
@@ -10,6 +9,8 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class CombatStatus {
   private static final TagKey<EntityType<?>> IMMUNE =
@@ -46,26 +47,45 @@ public final class CombatStatus {
     if (e instanceof Mob m) m.getNavigation().stop();
   }
 
-  // HnS reports the start of a committed mob attack. Emit one small cue per wind-up.
-  private static final Map<Mob, Long> warnings = new WeakHashMap<>();
+  // The HnS integration calls these hooks on the server's delayed attack timeline.
+  private record Warning(long start, int ticks, int target, Item weapon) {}
+  private static final Map<Mob, Warning> warnings = new WeakHashMap<>();
+
+  private static void announce(Mob mob, long start, int ticks) {
+    PacketDistributor.sendToPlayersTrackingEntity(mob,
+        new GuardNetwork.Windup(mob.getId(), mob.getUUID(), start, ticks));
+  }
 
   public static void fallback(Mob mob, int ticks) {
     if (!(mob.level() instanceof ServerLevel world)
         || ticks < 1
-        || !Rules.particles.get()
-        || stunned(mob)) return;
+        || !Rules.particles.get() || !mob.isAlive() || stunned(mob)) return;
     long now = world.getGameTime();
-    if (warnings.getOrDefault(mob, 0L) > now) return;
-    warnings.put(mob, now + Math.min(ticks, 20));
-    var pos = mob.getEyePosition().add(mob.getLookAngle().scale(.38));
-    world.sendParticles(
-        ParticleTypes.ENCHANTED_HIT, pos.x, pos.y - .14, pos.z, 3, .07, .04, .07, .04);
+    Warning last = warnings.get(mob);
+    if (last != null && last.start == now) return;
+    int target = mob.getTarget() == null ? -1 : mob.getTarget().getId();
+    int duration = Math.min(ticks, 200);
+    warnings.put(mob, new Warning(now, duration, target, mob.getMainHandItem().getItem()));
+    announce(mob, now, duration);
+  }
+
+  static void finishWindup(Mob mob) {
+    if (warnings.isEmpty()) return;
+    Warning w = warnings.remove(mob);
+    if (w != null) announce(mob, w.start, 0);
   }
 
   public static void tick(Mob mob) {
-    if (!mob.level().isClientSide
-        && !warnings.isEmpty()
-        && warnings.getOrDefault(mob, Long.MAX_VALUE) <= mob.level().getGameTime())
+    if (mob.level().isClientSide || warnings.isEmpty()) return;
+    Warning w = warnings.get(mob);
+    if (w == null) return;
+    // The hit can be delivered later in the final tick, after the mob's own update.
+    if (mob.level().getGameTime() > w.start + w.ticks) {
       warnings.remove(mob);
+    } else if (!mob.isAlive() || stunned(mob) || mob.getMainHandItem().getItem() != w.weapon
+        || (w.target >= 0 && (mob.getTarget() == null || !mob.getTarget().isAlive()
+            || mob.getTarget().getId() != w.target))) {
+      finishWindup(mob);
+    }
   }
 }

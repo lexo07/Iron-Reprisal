@@ -37,6 +37,36 @@ public final class Defense {
 
   private static final class State {
     final GuardCycle clock = new GuardCycle();
+    final GuardReserve reserve = new GuardReserve();
+    int sentStamina = -1, sentBlocks = -1;
+    long sentBreak;
+    DamageSource weaponBlock;
+
+    void sync(ServerPlayer p) {
+      int remaining = clock.lockRemaining(now(p));
+      long until = remaining > 0 ? now(p) + remaining : 0;
+      if (reserve.percent() == sentStamina && reserve.blocks() == sentBlocks && until == sentBreak)
+        return;
+      sentStamina = reserve.percent();
+      sentBlocks = reserve.blocks();
+      sentBreak = until;
+      PacketDistributor.sendToPlayer(p, new Meter(sentStamina, sentBlocks, remaining));
+    }
+
+    double observe(ServerPlayer p) {
+      double capacity = Endurance.capacity(p);
+      if (capacity > 0) reserve.observe(Endurance.available(p), capacity, !clock.held());
+      return capacity;
+    }
+
+    void breakGuard(ServerPlayer p) {
+      interrupt(p, Rules.lock.get());
+      sync(p);
+      if (Rules.sounds.get())
+        p.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK,
+            SoundSource.PLAYERS, Rules.volume.get() * .006f, 1.12f);
+    }
+
     long sequence, lastPress, lastTick = Long.MIN_VALUE;
     ItemStack stack = ItemStack.EMPTY;
     InteractionHand hand;
@@ -89,7 +119,19 @@ public final class Defense {
 
   public static boolean guardBreakPending(ServerPlayer p) {
     var s = states.get(p);
-    return s != null && s.clock.phase(now(p)) == Phase.BROKEN;
+    return s != null && (s.clock.phase(now(p)) == Phase.BROKEN || !s.reserve.canRaise());
+  }
+
+  public static int remainingBlocks(ServerPlayer p) {
+    var s = states.get(p);
+    return s == null ? GuardReserve.MAX : s.reserve.blocks();
+  }
+
+  // Vanilla can start a new offhand shield use before the guard packet arrives.
+  @SubscribeEvent
+  public static void shieldUse(LivingEntityUseItemEvent.Start e) {
+    if (e.getEntity() instanceof ServerPlayer p && Loadout.shield(e.getItem())
+        && guardBreakPending(p)) e.setCanceled(true);
   }
 
   public static Phase phase(ServerPlayer p) {
@@ -126,6 +168,12 @@ public final class Defense {
     if (hand != Loadout.choose(p) || Item.getId(stack.getItem()) != m.item()) return false;
     boolean shield = Loadout.shield(stack);
     if (p.isUsingItem() && (!shield || p.getUseItem() != stack)) return false;
+    s.observe(p);
+    if (!s.reserve.canRaise()) {
+      if (shield && p.getUseItem() == stack) p.stopUsingItem();
+      s.sync(p);
+      return false;
+    }
     if (!s.clock.begin(
         t,
         Rules.perfect.get(),
@@ -138,6 +186,7 @@ public final class Defense {
     s.shield = shield;
     if (shield && !p.isUsingItem()) p.startUsingItem(hand);
     p.setSprinting(false);
+    s.sync(p);
     s.show(p, Cue.RAISE);
     return true;
   }
@@ -160,18 +209,41 @@ public final class Defense {
 
   private static void settle(ServerPlayer p, State s) {
     if (s.hand == null) return;
-    if (s.clock.settle(now(p), Rules.recovery.get())) Endurance.spend(p, Rules.cost.get());
     if (!s.valid(p) || (s.shield && s.clock.held() && !p.isUsingItem())) {
       s.clock.interrupt(now(p), Rules.recovery.get());
       clear(p, s, Cue.LOWER);
-    } else if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
+      return;
+    }
+    if (s.clock.settle(now(p), Rules.recovery.get()) && !p.getAbilities().instabuild) {
+      double capacity = s.observe(p);
+      int cost = Rules.cost.get();
+      s.reserve.spend((int) Math.ceil(cost * 10000d / (capacity > 0 ? capacity : 100)));
+      Endurance.spend(p, cost);
+      if (!s.reserve.canRaise()) {
+        s.breakGuard(p);
+        return;
+      }
+      s.sync(p);
+    }
+    if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
   }
 
   @SubscribeEvent
   public static void update(PlayerTickEvent.Post e) {
     if (e.getEntity() instanceof ServerPlayer p) {
       var state = states.get(p);
-      if (state != null && state.hand != null) settle(p, state);
+      if (state == null) return;
+      state.weaponBlock = null;
+      if (state.hand == null && state.reserve.full() && state.sentBreak == 0) return;
+      if (state.hand != null) settle(p, state);
+      long t = now(p);
+      boolean external = state.observe(p) > 0;
+      int debit = state.reserve.tick(t, state.clock.held(), state.clock.phase(t) == Phase.BLOCK,
+          state.clock.lockRemaining(t) > 0, external, Rules.guardReset.get(),
+          p.getAbilities().instabuild ? 0 : Rules.holdCost.get());
+      if (external) Endurance.drain(p, debit);
+      if (state.clock.held() && !state.reserve.canRaise()) state.breakGuard(p);
+      else state.sync(p);
     }
   }
 
@@ -198,6 +270,25 @@ public final class Defense {
     if (e.getEntity() instanceof ServerPlayer p) {
       interrupt(p, 0);
       states.remove(p);
+    }
+  }
+
+  @SubscribeEvent
+  public static void landed(LivingDamageEvent.Post e) {
+    if (e.getNewDamage() <= 0 || e.getSource().is(DamageTypes.THORNS)) return;
+    if (e.getSource().getDirectEntity() instanceof ServerPlayer p && e.getEntity() != p) {
+      var cue = e.getEntity().isAlive() ? Cue.HIT : Cue.KILL;
+      PacketDistributor.sendToPlayer(p, GuardNetwork.signal(p, 0, cue, false, 0));
+    }
+    if (e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof LivingEntity) {
+      // Partial weapon blocks already have their own feedback. A hit from behind or
+      // during a guard break still needs the damage flash.
+      var state = states.get(p);
+      if (state != null && state.weaponBlock == e.getSource()) {
+        state.weaponBlock = null;
+        return;
+      }
+      PacketDistributor.sendToPlayer(p, GuardNetwork.signal(p, 0, Cue.HURT, false, 0));
     }
   }
 
@@ -229,6 +320,9 @@ public final class Defense {
         || e.getAmount() <= 0
         || src.is(DamageTypes.THORNS)
         || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+    // A fast swing can land before its animation ends. Retire that attacker's glint
+    // before the defender's block or parry particles are sent.
+    if (src.getDirectEntity() instanceof Mob mob) CombatStatus.finishWindup(mob);
     State s = states.get(p);
     if (s == null || s.hand == null) return;
     settle(p, s);
@@ -257,8 +351,24 @@ public final class Defense {
       if (!facing(p.getLookAngle(), direction, shot || blast, Rules.arc.get())) return;
     }
     if (block && !Rules.block.get()) return;
-    if (block && !s.shield) e.setAmount((float) (e.getAmount() * (1 - Rules.reduction.get())));
-    else e.setCanceled(true);
+    if (block) {
+      s.observe(p);
+      if (!s.reserve.canRaise()) {
+        s.breakGuard(p);
+        return;
+      }
+      s.reserve.block();
+      if (!p.getAbilities().instabuild) {
+        int amount = Rules.blockCost.get() * 100;
+        s.reserve.spend(amount);
+        Endurance.drain(p, amount);
+      }
+      s.sync(p);
+    }
+    if (block && !s.shield) {
+      s.weaponBlock = src;
+      e.setAmount((float) (e.getAmount() * (1 - Rules.reduction.get())));
+    } else e.setCanceled(true);
     if (!block) s.clock.intercept(now(p), Rules.follow.get());
     if (!block && !blast && src.getDirectEntity() instanceof Projectile proj) {
       double speed = Math.clamp(proj.getDeltaMovement().length(), .4, 4);
@@ -290,7 +400,8 @@ public final class Defense {
         wear,
         p,
         s.hand == InteractionHand.OFF_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
-    if (s.stack.isEmpty()) interrupt(p, Rules.lock.get());
+    if (block && !s.reserve.canRaise()) s.breakGuard(p);
+    else if (s.stack.isEmpty()) interrupt(p, Rules.lock.get());
     else if (s.clock.phase(now(p)) == Phase.IDLE) clear(p, s, Cue.LOWER);
   }
 

@@ -30,6 +30,7 @@ public final class IronReprisal {
     Impact.register(bus);
     bus.addListener(GuardNetwork::register);
     container.registerConfig(ModConfig.Type.SERVER, Rules.spec, "iron_reprisal-server.toml");
+    container.registerConfig(ModConfig.Type.CLIENT, SightOptions.spec, "iron_reprisal-client.toml");
   }
 
   private static final class Stagger extends MobEffect {

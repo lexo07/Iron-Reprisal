@@ -62,4 +62,8 @@ public final class GuardCycle {
   public boolean held() {
     return held;
   }
+
+  public int lockRemaining(long now) {
+    return (int) Math.max(0, broken - now);
+  }
 }

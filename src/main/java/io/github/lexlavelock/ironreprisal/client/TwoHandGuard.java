@@ -15,8 +15,7 @@ public final class TwoHandGuard {
   }
 
   private static class Native {
-    static Grip grip(LivingEntity e) {
-      var item = e.getMainHandItem();
+    static Grip grip(net.minecraft.world.item.ItemStack item) {
       if (net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(item)
               != net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED
           || !net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(item))
@@ -37,7 +36,12 @@ public final class TwoHandGuard {
         || !e.getOffhandItem().isEmpty()
         || e.getMainHandItem().isEmpty()
         || !ModList.get().isLoaded("hackersandslashers")) return Grip.SINGLE;
-    return Native.grip(e);
+    return Native.grip(e.getMainHandItem());
+  }
+
+  static boolean sword(net.minecraft.world.item.ItemStack item) {
+    return !item.isEmpty() && ModList.get().isLoaded("hackersandslashers")
+        && Native.grip(item) == Grip.CROSS;
   }
 
   public static String profile(LivingEntity entity, InteractionHand hand) {

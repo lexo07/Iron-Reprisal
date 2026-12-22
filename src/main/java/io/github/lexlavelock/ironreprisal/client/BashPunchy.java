@@ -29,11 +29,18 @@ final class BashPunchy {
     if (!(arm.player() instanceof LocalPlayer p)) return;
     var frame = Hands.weaponFrame(p, arm.partialTick());
     if (frame == null || (!frame.dual() && arm.leftArm() == frame.right())) return;
+    if (frame.style().equals("cross") && SwordGrip.active(p)) return;
     float side = frame.right() ? 1 : -1;
     float drive = frame.impact();
     float wave = frame.breath();
     float give = Math.max(0, drive);
     float drift = frame.drift();
+    if (frame.dual()) {
+      float load = frame.arc(), brake = frame.settle();
+      arm.moveView(side * (.045f * load - .016f * brake),
+          -.10f * load + .046f * brake, .075f * load - .036f * brake);
+      arm.turnView(5 * load - 2 * brake, 0, side * (6 * load - 3 * brake));
+    }
     arm.moveView(
         side * (.012f * drift + .034f * drive),
         .017f * wave - .033f * drive - .04f * give - .04f * frame.drop(),
@@ -59,8 +66,8 @@ final class BashPunchy {
               .hand(main)
               .priority(single ? PunchyApi.CLIP_USE : PunchyApi.CLIP_TWO_HANDED)
               .holdLastFrame()
-              .startAt(age >= .4f ? .5f : 0)
-              .blendIn(age >= lift ? .14f : lift * .84f)
+              .startAt(Math.min(age, lift))
+              .blendIn(Math.max(.10f, lift - age))
               .blendOut(single ? .225f : .265f)
               .protect(true));
     } catch (LinkageError | RuntimeException ex) {

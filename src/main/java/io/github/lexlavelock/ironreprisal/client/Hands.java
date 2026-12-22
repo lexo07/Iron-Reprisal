@@ -124,6 +124,11 @@ public final class Hands {
     unusedPress();
   }
 
+  @SubscribeEvent
+  public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+    if (ModList.get().isLoaded("punchy")) event.enqueueWork(() -> SwordGrip.install());
+  }
+
   private static void raise(LocalPlayer p) {
     if (active != 0 || locked || !valid(p)) return;
     var hand = Loadout.choose(p);
@@ -132,9 +137,17 @@ public final class Hands {
     if (Loadout.shield(stack) && !p.isUsingItem()) p.startUsingItem(hand);
     active = ++next;
     owner = p;
-    lowering.remove(p);
+    var tail = lowering.remove(p);
+    int item = Item.getId(stack.getItem());
+    // A second press during recovery should reverse the current travel. Starting
+    // at the first key here would pull the blade down a second time.
+    resumeGrip =
+        tail != null
+            && tail.pose.hand == hand
+            && tail.pose.item == item
+            && p.tickCount - tail.start < 5;
     recoil.remove(p);
-    poses.put(p, new Pose(hand, Item.getId(stack.getItem()), p.tickCount, active));
+    poses.put(p, new Pose(hand, item, p.tickCount, active));
     BashClient.guardInput(active);
     if (!Loadout.shield(stack)) animate(p, hand);
     PacketDistributor.sendToServer(
@@ -241,8 +254,13 @@ public final class Hands {
         || !(mc.level.getEntity(msg.entity()) instanceof Player p)
         || !p.getUUID().equals(msg.owner())) return;
     boolean mine = p == mc.player;
-    if (msg.cue() == Cue.SPEND) {
-      if (mine && ModList.get().isLoaded("parcool")) Energy.debit(mc.player, msg.value());
+    if (msg.cue() == Cue.HIT || msg.cue() == Cue.KILL || msg.cue() == Cue.HURT) {
+      if (mine) CombatReticle.impact(msg.cue());
+      return;
+    }
+    if (msg.cue() == Cue.SPEND || msg.cue() == Cue.DRAIN) {
+      if (mine && ModList.get().isLoaded("parcool"))
+        Energy.debit(mc.player, msg.value(), msg.cue() == Cue.DRAIN);
       return;
     }
     if (mine && msg.seq() != active && msg.cue() != Cue.BREAK) {
@@ -254,6 +272,7 @@ public final class Hands {
           || p.tickCount - tail.start >= 5
           || (msg.cue() != Cue.PARRY && msg.cue() != Cue.PERFECT)) return;
     }
+    if (mine) CombatReticle.impact(msg.cue());
     switch (msg.cue()) {
       case RAISE -> {
         if (!mine) {
@@ -289,12 +308,16 @@ public final class Hands {
   }
 
   private static final class Energy {
-    static void debit(LocalPlayer p, int amount) {
+    static void debit(LocalPlayer p, int amount, boolean relative) {
       var stamina = com.alrex.parcool.api.stamina.AbstractLocalStamina.get(p);
-      if (stamina != null && amount > 0) stamina.consume(amount);
+      if (stamina != null && amount > 0) {
+        stamina.consume(relative ? amount * stamina.max() / 10000d : amount);
+        stamina.sync();
+      }
     }
   }
 
+  private static boolean resumeGrip;
   private static int requestedAt;
   private static long clip;
   private static boolean punchyRelease;
@@ -316,11 +339,13 @@ public final class Hands {
     var name = "iron_reprisal_guard_" + profile + "_" + (right(p, hand) ? "right" : "left");
     if (name.equals(currentClip)
         && clip != 0
-        && (requestedAt == p.tickCount || BashPunchy.owns(clip, hand))) return;
+        && ((p.tickCount >= requestedAt && p.tickCount - requestedAt < 3)
+              || BashPunchy.owns(clip, hand))) return;
     stop();
-    float age = Math.max(0, p.tickCount - poses.get(p).start) / 20f;
+    float lift = GuardMotion.lift(profile);
+    float age = resumeGrip ? lift : Math.max(0, p.tickCount - poses.get(p).start) / 20f;
     requestedAt = p.tickCount;
-    clip = BashPunchy.guard(name, hand, profile.equals("single"), age, GuardMotion.lift(profile));
+    clip = BashPunchy.guard(name, hand, profile.equals("single"), age, lift);
     punchyRelease = clip != 0;
     currentClip = name;
   }

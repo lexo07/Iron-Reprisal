@@ -30,10 +30,10 @@ final class GuardMotion {
   static float lift(String style) {
     return switch (style) {
       case "single" -> .19f;
-      case "cross" -> .22f;
-      case "shaft" -> .23f;
-      case "brace" -> .245f;
-      default -> .255f;
+      case "cross" -> .285f;
+      case "shaft" -> .295f;
+      case "brace" -> .31f;
+      default -> .325f;
     };
   }
 
@@ -146,6 +146,10 @@ final class GuardMotion {
                 + .12f * hit
                 + .018f * m.drift);
     float lean = .096f * f + .045f * follow - .205f * hit + .014f * m.breath;
+    if (m.dual()) {
+      turn += side * (-.095f * arc + .055f * follow);
+      lean += .09f * arc - .04f * follow + .06f * m.drop;
+    }
     float shift = -10 * lean;
     body.yRot += turn;
     body.xRot += lean;
@@ -176,6 +180,7 @@ final class GuardMotion {
         };
     y += pitch + 1.45f * arc - .72f * follow - .33f * m.breath + 1.22f * hit + 1.7f * m.drop;
     float x = (m.dual() ? -1.0f : -.52f) - 2.15f * arc + .23f * m.drift - .95f * hit;
+    if (m.dual()) y += .95f * arc - .45f * follow;
     float z = shift - 9.1f + 2.2f * hit;
     roll += .075f * follow - .27f * arc + .035f * m.breath + .15f * hit;
     aim(arm, f, side * x, y, z, side * roll);

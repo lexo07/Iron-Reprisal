@@ -1,5 +1,7 @@
 package io.github.lexlavelock.ironreprisal;
 
+import io.github.lexlavelock.ironreprisal.client.SwingGuide;
+
 import static io.github.lexlavelock.ironreprisal.GuardCycle.Phase.*;
 
 public final class GuardCycleTest {
@@ -8,6 +10,7 @@ public final class GuardCycleTest {
   }
 
   public static void main(String[] args) {
+    io.github.lexlavelock.ironreprisal.client.WindupFrameTest.run();
     var g = new GuardCycle();
     check(g.begin(50, 4, 7, true), "initial press");
     check(!g.begin(52, 4, 7, true), "repeating a press cannot refresh the timer");
@@ -33,5 +36,46 @@ public final class GuardCycleTest {
     check(g.phase(90) == BLOCK && !g.settle(100, 10), "no follow-through");
     g.release();
     check(g.phase(100) == IDLE, "clean reset");
+    var meter = new GuardReserve();
+    for (int t = 0; t < 20; ++t) {
+      meter.tick(t, true, true, false, false, 40, 5);
+      check(meter.tick(t, true, true, false, false, 40, 5) == 0, "duplicate tick");
+    }
+    check(meter.percent() == 95, "continuous drain");
+    for (int i = 0; i < 3; ++i) {
+      meter.block();
+      meter.spend(2000);
+      check(meter.canRaise() == (i < 2), "third hit breaks guard");
+    }
+    check(meter.percent() == 35 && meter.blocks() == 0, "three debits");
+    for (int t = 20; t < 74; t++)
+      meter.tick(t, false, false, t < 35, false, 40, 5);
+    check(!meter.canRaise(), "no points while locked");
+    meter.tick(74, false, false, false, false, 40, 5);
+    check(meter.blocks() == 1 && meter.canRaise(), "recover one block");
+    for (int t = 75; t < 155; t++) meter.tick(t, true, true, false, false, 40, 5);
+    check(meter.blocks() == 1, "no recovery mid-block");
+    meter.observe(12, 120, false);
+    meter.spend(500);
+    meter.observe(120, 120, false);
+    check(meter.percent() == 5, "stale ParCool packet cannot refund a debit");
+    meter.spend(500);
+    check(!meter.canRaise(), "exhausted even with guard points remaining");
+    var markers = new java.util.TreeMap<Float, String>();
+    markers.put(.35f, "attack_window_start");
+    check(!SwingGuide.windowClosed(markers.values()), "open strike");
+    check(SwingGuide.windowEnd(null) == .15f && SwingGuide.windowEnd(markers) == .15f,
+        "unmarked recovery uses the HnS default");
+    markers.put(.5f, "attack_window_end:main");
+    markers.put(.9f, "attack_window_end");
+    check(SwingGuide.windowEnd(markers) == .5f, "first close marker ends the attack window");
+    check(SwingGuide.windowClosed(java.util.List.of("attack_window_end:main")), "named end marker");
+    var sword = new SwingGuide(1.5, 60, 30, 1, false, false, 35);
+    var longer = new SwingGuide(2, 60, 30, 1, false, false, SwingGuide.profile(35, 2, 1.5));
+    check(sword.span(640, 360, 90, 1) == 93, "sword reference span");
+    check(sword.span(640, 360, 70, 1) < longer.span(640, 360, 70, 1), "reach affects span");
+    check(sword.span(640, 360, 90, 1) < sword.span(640, 360, 70, 1), "FOV affects span");
+    check(sword.inside(.5, 0, 1) && !sword.inside(0, .75, 1)
+        && !sword.inside(0, 0, -1) && !sword.inside(0, 0, 1.51), "cone and distance");
   }
 }

@@ -1,1 +1,31 @@
-{"textures":["iron_reprisal:halo","iron_reprisal:flare","iron_reprisal:spark","iron_reprisal:fleck"]}
+{
+  "textures": [
+    "iron_reprisal:impact/flash_0",
+    "iron_reprisal:impact/flash_1",
+    "iron_reprisal:impact/flash_2",
+    "iron_reprisal:impact/flash_3",
+    "iron_reprisal:impact/flash_4",
+    "iron_reprisal:impact/flash_5",
+    "iron_reprisal:impact/heat_0",
+    "iron_reprisal:impact/heat_1",
+    "iron_reprisal:impact/heat_2",
+    "iron_reprisal:impact/heat_3",
+    "iron_reprisal:impact/heat_4",
+    "iron_reprisal:impact/heat_5",
+    "iron_reprisal:impact/cinder",
+    "iron_reprisal:spark",
+    "iron_reprisal:halo",
+    "iron_reprisal:impact/glint_0",
+    "iron_reprisal:impact/glint_1",
+    "iron_reprisal:impact/glint_2",
+    "iron_reprisal:impact/glint_3",
+    "iron_reprisal:impact/glint_4",
+    "iron_reprisal:impact/glint_5",
+    "iron_reprisal:impact/glow_0",
+    "iron_reprisal:impact/glow_1",
+    "iron_reprisal:impact/glow_2",
+    "iron_reprisal:impact/glow_3",
+    "iron_reprisal:impact/glow_4",
+    "iron_reprisal:impact/glow_5"
+  ]
+}
