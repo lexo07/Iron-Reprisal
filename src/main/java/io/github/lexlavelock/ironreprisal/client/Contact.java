@@ -23,9 +23,11 @@ public final class Contact extends ImpactSprite {
   }
 
   private static volatile Effect effect;
-  static final int WINDUP = 15;
-  private static final int LAST_SPRITE = WINDUP + 11;
+  static final int WINDUP = 7;
+  private static final int LAST_SPRITE = WINDUP + 6;
   private static SpriteSet atlas;
+
+  static TextureAtlasSprite dazed() { return sprite(LAST_SPRITE); }
 
   static TextureAtlasSprite sprite(int index) {
     return atlas.get(index, LAST_SPRITE);
@@ -36,10 +38,10 @@ public final class Contact extends ImpactSprite {
     effect = replacement;
   }
 
-  private static final int HALO = 14, STAR = 0, STREAK = 13, DOT = 12;
+  private static final int STAR = 0, STREAK = -1, DOT = 6;
   private final int kind;
   private final float size, spin;
-  private final Vec3[] path;
+  private final SparkTrail trail;
 
   private Contact(
       ClientLevel level,
@@ -60,8 +62,7 @@ public final class Contact extends ImpactSprite {
     setSprite(sprite(kind == STREAK ? DOT : kind));
     quadSize = size;
     hasPhysics = kind == DOT || kind == STREAK;
-    path = kind == STREAK ? new Vec3[5] : null;
-    if (path != null) path[0] = center;
+    trail = kind == STREAK ? new SparkTrail(center, size, sprite, 4, false) : null;
     gravity = hasPhysics ? .81f : 0;
     friction = kind == STREAK ? .925f : .945f;
     if (hasPhysics) setSize(.015f, .015f);
@@ -88,15 +89,6 @@ public final class Contact extends ImpactSprite {
               Vec3 origin = new Vec3(x, y, z);
               float scale = .56f + .21f * tier;
               ParticleEngine engine = Minecraft.getInstance().particleEngine;
-              engine.add(
-                  new Contact(
-                      level,
-                      origin,
-                      Vec3.ZERO,
-                      STAR,
-                      8,
-                      .55f * scale,
-                      rng.nextFloat() * Mth.PI));
               int count = 4 + tier * 2;
               for (int i = 0; i < count; i++) {
                 double angle = (i + rng.nextDouble() * .84) * Math.PI * 2 / count;
@@ -126,64 +118,35 @@ public final class Contact extends ImpactSprite {
                           (.006f + rng.nextFloat() * .007f) * scale,
                           0));
               }
-              return new Contact(level, origin, Vec3.ZERO, HALO, 6, .35f * scale, 0);
+              return new Contact(level, origin, Vec3.ZERO, STAR, 8, .55f * scale, rng.nextFloat() * Mth.PI);
           };
         });
   }
 
   @Override public void tick() {
     super.tick();
-    if (path == null) return;
-    System.arraycopy(path, 0, path, 1, path.length - 1);
-    path[0] = new Vec3(x, y, z);
+    if (trail != null) trail.sample(x, y, z);
   }
 
   @Override
   public void render(VertexConsumer vertices, Camera camera, float partial) {
     float t = Mth.clamp((age + partial) / lifetime, 0, 1);
     float left = 1 - t;
-    if (kind == HALO) {
-      quadSize = size * (.78f + .59f * t);
-      setColor(1, .52f, .14f);
-      alpha = .53f * left * left;
-    } else if (kind == STAR) {
+    if (kind == STAR) {
       int frame = Math.min(5, (int) (t * 6));
       oRoll = roll = spin + t * .32f;
       alpha = Math.min(1, left * 6);
       frame(vertices, camera, partial, frame, t, null);
       return;
     } else {
-      if (kind == STREAK) trail(vertices, camera, partial, left);
+      if (trail != null) {
+        trail.render(vertices, camera, partial, left);
+        return;
+      }
       quadSize = size * (.27f + .73f * left);
       setColor(.75f + .25f * left, .22f + .73f * left, .07f + .69f * left * left);
       alpha = 1 - t * t;
     }
     super.render(vertices, camera, partial);
-  }
-
-  // Join the last four physics samples into a tapered, camera-facing ribbon.
-  private void trail(VertexConsumer out, Camera camera, float partial, float left) {
-    if (path[1] == null) return;
-    Vec3 eye = camera.getPosition();
-    Vec3 a = path[1].lerp(path[0], partial).subtract(eye);
-    for (int i = 1; i < path.length && path[i] != null; i++) {
-      Vec3 b = (i + 1 < path.length && path[i + 1] != null
-          ? path[i + 1].lerp(path[i], partial) : path[i]).subtract(eye);
-      float strength = left * (5 - i) * .25f;
-      Vec3 side = b.cross(a).normalize().scale(size * strength);
-      Vec3 tail = side.scale(.75);
-      point(out, a.subtract(side), strength);
-      point(out, b.subtract(tail), strength * .78f);
-      point(out, b.add(tail), strength * .78f);
-      point(out, a.add(side), strength);
-      a = b;
-    }
-  }
-
-  private void point(VertexConsumer out, Vec3 p, float light) {
-    out.addVertex((float) p.x, (float) p.y, (float) p.z)
-        .setUv(sprite.getU(.5f), sprite.getV(.5f))
-        .setColor(1, .58f + .42f * light, .19f + .81f * light, Math.min(1, light * 2))
-        .setLight(0xf000f0);
   }
 }

@@ -15,6 +15,8 @@ Start Minecraft once, then open `config/iron_reprisal-client.toml`. Each player 
 | `showReachNumber` | false | Show your reach in blocks. |
 | `unarmedCrosshair` | true | Use the melee crosshair when fighting bare-handed. |
 | `crosshairShake` | true | Move the crosshair slightly on impact. Camera movement has a separate switch. |
+| `stunStars` | true | Show three gold stars above a stunned mob. |
+| `dazedPose` | true | Let stunned mobs sway and lower their heads. |
 | `mobAttackGlint` | true | Show the warning glint with HnS Integration. |
 | `mobWarningVolume` | 0.4 | Change the warning volume. Use 0 to mute it or 1 for full volume. |
 
@@ -78,6 +80,6 @@ To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Co
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.1.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, matching 96 × 96 parry and warning frames, and left- and right-handed Punchy tracks.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.2.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, and left- and right-handed Punchy tracks.
 
-For the Ember & Iron pack, pass `-PcombatPack=true`. This keeps the version in the 2.x range required by HnS Integration and Local Effects. Install only one build.
+For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.

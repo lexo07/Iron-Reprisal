@@ -13,6 +13,12 @@ public final class SightOptions {
   public static final ModConfigSpec.BooleanValue shake =
       b.comment("Nudge the crosshair one or two pixels on impact. This does not move the camera.")
           .define("crosshairShake", true);
+  public static final ModConfigSpec.BooleanValue stunStars =
+      b.comment("Show gold stars over a stunned mob until it recovers.")
+          .define("stunStars", true);
+  public static final ModConfigSpec.BooleanValue dazedPose =
+      b.comment("Let stunned mobs sway and lower their heads.")
+          .define("dazedPose", true);
   public static final ModConfigSpec.BooleanValue warning =
       b.comment("Show a glint on a mob's attacking hand as it winds up.")
           .define("mobAttackGlint", true);

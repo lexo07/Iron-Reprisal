@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 
-/** Each effect has its own six frames of white light followed by six heat masks. */
+/** Both effects use a six-frame cutout. Tint the lit pixels directly. */
 abstract class ImpactSprite extends TextureSheetParticle {
   ImpactSprite(ClientLevel level, double x, double y, double z) {
     super(level, x, y, z);
@@ -22,25 +22,13 @@ abstract class ImpactSprite extends TextureSheetParticle {
 
   final void frame(VertexConsumer out, Camera camera, float partial, int index,
       float progress, java.util.function.DoubleToIntFunction palette) {
+    setSprite(Contact.sprite(index));
     if (palette == null) {
-      // Alpha blending needs the wider heat mask behind the white edge.
-      float left = 1 - progress;
-      setSprite(Contact.sprite(index + 6));
-      setColor(1, .50f + left * .31f, .17f + left * .45f);
-      super.render(out, camera, partial);
-      setSprite(Contact.sprite(index));
-      setColor(1, 1, .97f);
-      super.render(out, camera, partial);
+      setColor(1, 1-.23f*progress, .97f-.59f*progress);
     } else {
-      // The additive impact pass draws white first, followed by its configured tint.
-      setSprite(Contact.sprite(index));
-      setColor(1, 1, 1);
-      super.render(out, camera, partial);
       int rgb = palette.applyAsInt(progress);
-      if (rgb == 0xffffff) return;
-      setSprite(Contact.sprite(index + 6));
       setColor(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-      super.render(out, camera, partial);
     }
+    super.render(out, camera, partial);
   }
 }

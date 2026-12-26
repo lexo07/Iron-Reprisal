@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A perfect parry now leaves three gold stars circling a stunned mob’s head. The mob sways, lowers its head and straightens up when the stun wears off.
+- Added separate settings for stars and the dazed pose. Turning either one off leaves the stun duration alone.
+- Sparks leave short trails of bright pixels. They follow the terrain when they hit a wall or the ground. The impact flash no longer adds a glow around the edges.
+- Two-handed weapons now sway when you step sideways and settle when you land. Both hands stay on the grip.
+
 ## [1.0.1](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.1)
 
 ### Changes

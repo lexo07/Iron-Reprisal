@@ -3,6 +3,12 @@ package io.github.lexlavelock.ironreprisal;
 import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.*;
+import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
@@ -12,6 +18,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+@EventBusSubscriber(modid = IronReprisal.ID)
 public final class CombatStatus {
   private static final TagKey<EntityType<?>> IMMUNE =
       TagKey.create(Registries.ENTITY_TYPE, IronReprisal.key("stagger_immune"));
@@ -44,7 +51,22 @@ public final class CombatStatus {
     if (!e.addEffect(new MobEffectInstance(IronReprisal.STAGGER, ticks, 0, false, false, false)))
       return;
     e.stopUsingItem();
-    if (e instanceof Mob m) m.getNavigation().stop();
+    if (e instanceof Mob m && m.level() instanceof ServerLevel level) {
+      m.getNavigation().stop();
+      finishWindup(m);
+      // Nearby players need the mob's actual remaining duration, including gem bonuses.
+      var effect = m.getEffect(IronReprisal.STAGGER);
+      if (effect != null) level.getChunkSource().broadcast(m,
+          new ClientboundUpdateMobEffectPacket(m.getId(), effect, false));
+    }
+  }
+
+  @SubscribeEvent(priority = EventPriority.LOWEST)
+  public static void clearStagger(MobEffectEvent.Remove event) {
+    if (event.getEntity() instanceof Mob mob && event.getEffect().is(IronReprisal.STAGGER)
+        && mob.level() instanceof ServerLevel level) {
+      level.getChunkSource().broadcast(mob, new ClientboundRemoveMobEffectPacket(mob.getId(), IronReprisal.STAGGER));
+    }
   }
 
   // The HnS integration calls these hooks on the server's delayed attack timeline.

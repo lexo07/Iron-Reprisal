@@ -3,6 +3,8 @@ package io.github.lexlavelock.ironreprisal.mixin.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.lexlavelock.ironreprisal.client.BashClient;
 import net.minecraft.client.model.*;
+import io.github.lexlavelock.ironreprisal.client.StaggerPose;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,6 +40,9 @@ public abstract class BashPoseMixin {
       CallbackInfo ci) {
     if (e instanceof Player p && getModel() instanceof HumanoidModel<?> m && iron$restore == null) {
       iron$restore = BashClient.pose(p, m, partial);
+      if (iron$restore != null) iron$owner = e;
+    } else if (e instanceof Mob mob && iron$restore == null) {
+      iron$restore = StaggerPose.pose(mob, getModel(), pose, partial);
       if (iron$restore != null) iron$owner = e;
     }
   }
