@@ -84,13 +84,13 @@ Cooldowns start when you begin the bash. All timings use the default settings at
 
 The brackets show the width of your swing. Four marks appear around the center when a target is in reach. The lines refill as your weapon recovers. A hit flashes red, and a killing blow holds that flash a little longer.
 
-With **Hackers & Slashers**, the brackets follow your combo and a small bar fills as you charge an attack. With vanilla combat, a swing that would miss can catch one visible monster just off center. It won’t pick a player or pet for you.
+With **Hackers & Slashers**, the brackets follow your combo and the side lines fill as you charge an attack. With vanilla combat, a swing that would miss can catch one visible monster just off center. It won’t pick a player or pet for you.
 
 ### Bows and crossbows
 
-<p align="center"><img src="docs/shot-guide.gif" width="512" alt="The aiming ring moves from the ground to the target as the bow is drawn."></p>
+<p align="center"><img src="docs/shot-guide.gif" width="512" alt="The shot guide moves from the ground to the target as the bow is drawn."></p>
 
-Follow the faint line to the ring to see where your shot should land. The ring moves as you draw your bow. A loaded crossbow shows the same guide. If the guide fades, sneak to bring it back. Arrow spread and moving targets can still throw off a shot.
+Draw a bow or hold a loaded crossbow. A short line shows the last part of the arrow’s path, and four small corners mark where it should land. The guide stays up while you aim, even when there are no enemies nearby. Arrow spread and moving targets can still throw off a shot.
 
 You can [turn off the shot guide, change the crosshair or disable camera movement](DEVELOPMENT.md#client-settings) separately.
 

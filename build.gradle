@@ -4,7 +4,7 @@ plugins {
 }
 
 // The combat pack's existing integrations require the 2.x version line.
-version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.5' : '1.0.0'
+version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.10' : '1.0.1'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 

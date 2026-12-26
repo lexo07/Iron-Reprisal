@@ -19,7 +19,7 @@ final class ShotPath {
   private Vec3 velocity;
   private int fuse;
   int last;
-  boolean contact, target;
+  boolean contact;
   double distance;
 
   Vec3 point(int tick) {
@@ -41,7 +41,7 @@ final class ShotPath {
     points[0] = origin;
     velocity = launch;
     fuse = rocketTicks;
-    contact = target = false;
+    contact = false;
     last = 0;
     Vec3 motion = launch;
     boolean rocket = fuse > 0;
@@ -89,7 +89,6 @@ final class ShotPath {
         if (hit == null || a.distanceToSqr(hit) >= closest) continue;
         closest = a.distanceToSqr(hit);
         points[i + 1] = hit;
-        target = entity instanceof net.minecraft.world.entity.LivingEntity;
       }
       if (Double.isFinite(closest)) {
         last = i + 1;

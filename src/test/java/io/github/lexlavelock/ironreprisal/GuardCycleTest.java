@@ -11,6 +11,7 @@ public final class GuardCycleTest {
 
   public static void main(String[] args) {
     io.github.lexlavelock.ironreprisal.client.WindupFrameTest.run();
+    io.github.lexlavelock.ironreprisal.client.ReticleMotionTest.run();
     var g = new GuardCycle();
     check(g.begin(50, 4, 7, true), "initial press");
     check(!g.begin(52, 4, 7, true), "repeating a press cannot refresh the timer");

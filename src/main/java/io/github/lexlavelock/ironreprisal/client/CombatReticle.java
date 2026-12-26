@@ -8,8 +8,13 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -17,6 +22,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
@@ -37,9 +43,13 @@ public final class CombatReticle {
   private static SwingGuide guide;
   private static String rangeText = "";
   private static boolean releaseShield;
-  private static float aim;
-  private static float previousReady;
+  private static final ReticleMotion motion = new ReticleMotion();
+  private static Item mainItem, offItem;
+  private static float aim, previousAim;
+  private static int slot, leaving;
   private static int heldSince = -1;
+  private static float releasedPulse;
+  private static int releasedAt;
   private static final Fade bars = new Fade(), pointer = new Fade();
   private static int awakeUntil;
 
@@ -50,12 +60,11 @@ public final class CombatReticle {
     warning.reset();
     owner = p;
     meter = new Meter(100, 3, 0);
-    guide = null;
+    clearGuide();
     flash = null;
     heldSince = -1;
     releaseShield = false;
     blockedUntil = flashUntil = combatUntil = 0;
-    aim = 0;
     bars.reset();
     pointer.reset();
     awakeUntil = p == null ? 0 : p.tickCount + 80;
@@ -116,15 +125,35 @@ public final class CombatReticle {
     bind(null);
   }
 
-  static boolean inCombat(LocalPlayer p) {
-    return p == owner && p.tickCount < combatUntil;
+  private static void clearGuide() {
+    guide = null;
+    heldSince = leaving = -1;
+    releasedPulse = 0;
+    aim = previousAim = 0;
+    mainItem = offItem = null;
+    motion.reset();
   }
 
   private static boolean visible(Minecraft mc) {
     return owner != null && owner.isAlive() && !owner.isSpectator() && !owner.isScoping()
         && !mc.options.hideGui && !mc.getDebugOverlay().showDebugScreen()
         && mc.getCameraEntity() == owner && !mc.options.getCameraType().isMirrored()
-        && mc.screen == null && !Hands.usingAbility(owner);
+        && mc.screen == null;
+  }
+
+  static boolean bow(ItemStack stack) {
+    if (stack.isEmpty()) return false;
+    if (stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem
+        || stack.is(Tags.Items.TOOLS_BOW) || stack.is(Tags.Items.TOOLS_CROSSBOW)) return true;
+    UseAnim use = stack.getUseAnimation();
+    return use == UseAnim.BOW || use == UseAnim.CROSSBOW;
+  }
+
+  // An idle offhand bow shouldn't suppress a sword. A loaded crossbow already has a shot guide.
+  private static boolean ranged(LocalPlayer player) {
+    ItemStack main = player.getMainHandItem(), off = player.getOffhandItem();
+    return bow(main) || (bow(off) && (main.isEmpty() || CrossbowItem.isCharged(off)
+        || player.isUsingItem() && player.getUsedItemHand() == InteractionHand.OFF_HAND));
   }
 
   @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -134,9 +163,14 @@ public final class CombatReticle {
     AttackGlint.prune(mc.level);
     if (owner == null) return;
     if (!Hands.guardKeyDown()) releaseShield = false;
-    if (!visible(mc) || !SightOptions.enabled.get() || !MeleeAim.melee(owner)) {
-      guide = null;
-      heldSince = -1;
+    if (!visible(mc) || !SightOptions.enabled.get() || Hands.usingAbility(owner) || ranged(owner)) {
+      clearGuide();
+      return;
+    }
+    if (!MeleeAim.melee(owner)) {
+      // Don't flash the vanilla plus for a single scroll step across a block.
+      if (leaving < 0) leaving = owner.tickCount;
+      if (owner.tickCount - leaving >= 2) clearGuide();
       return;
     }
     if (owner.swinging || mc.hitResult instanceof EntityHitResult ||
@@ -144,20 +178,38 @@ public final class CombatReticle {
       combatUntil = Math.max(combatUntil, owner.tickCount + 160);
     if (owner.getMainHandItem().isEmpty() &&
         (!SightOptions.hands.get() || owner.tickCount >= combatUntil)) {
-      guide = null;
+      clearGuide();
       return;
     }
+    var main = owner.getMainHandItem().getItem();
+    var off = owner.getOffhandItem().getItem();
+    boolean swapped = guide == null || owner.getInventory().selected != slot
+        || mainItem != main || offItem != off || leaving >= 0;
+    slot = owner.getInventory().selected;
+    mainItem = main;
+    offItem = off;
+    leaving = -1;
     SwingGuide current = MeleeAim.sample(owner);
-    previousReady = guide == null ? current.ready() : Math.min(current.ready(), guide.ready());
+    var window = mc.getWindow();
+    motion.tick(owner.tickCount, current.span(window.getGuiScaledWidth(), window.getGuiScaledHeight(),
+        mc.options.fov().get(), SightOptions.scale.get()), current.ready());
     boolean waiting = !Hands.raised() && (current.charging()
         || (mc.options.keyAttack.isDown() && current.ready() < 1));
-    if (!waiting) heldSince = -1;
-    else if (heldSince < 0 || guide == null) heldSince = owner.tickCount;
+    if (swapped) {
+      heldSince = -1;
+      releasedPulse = 0;
+    }
+    if (!waiting && heldSince >= 0) {
+      releasedPulse = pulse(owner.tickCount, 0);
+      releasedAt = owner.tickCount;
+      heldSince = -1;
+    } else if (waiting && heldSince < 0) heldSince = owner.tickCount;
+    previousAim = aim;
     aim += ((current.target() ? 1f : 0f) - aim) * .35f;
-    if (guide == null || owner.swinging || current.charging() || current.target()
+    if (swapped || owner.swinging || current.charging() || current.target()
         || Hands.raised())
       awakeUntil = owner.tickCount + 80;
-    if (guide == null || current.target() || current.charging() || Hands.raised())
+    if (swapped || current.target() || current.charging() || Hands.raised())
       combatUntil = Math.max(combatUntil, owner.tickCount + 160);
     bars.show(owner.tickCount < awakeUntil);
     pointer.show(owner.tickCount < combatUntil);
@@ -201,6 +253,13 @@ public final class CombatReticle {
     if (!e.getName().equals(VanillaGuiLayers.CROSSHAIR)) return;
     var mc = Minecraft.getInstance();
     if (mc.player != owner || !visible(mc)) return;
+    // The vanilla crosshair would otherwise return as soon as item use starts.
+    // ShotPreview renders in world space and stays independent of this HUD layer.
+    if (SightOptions.enabled.get() && ranged(owner)) {
+      e.setCanceled(true);
+      return;
+    }
+    if (Hands.usingAbility(owner)) return;
     var g = e.getGuiGraphics();
     int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
     boolean up = Hands.raised();
@@ -211,6 +270,8 @@ public final class CombatReticle {
     if (guide != null || up && SightOptions.enabled.get()) {
       e.setCanceled(true);
       float partial = Mth.clamp(mc.getTimer().getGameTimeDeltaPartialTick(true), 0, 1);
+      float handoff = leaving < 0 ? 1 : Mth.clamp(1 - (owner.tickCount - leaving + partial) / 2, 0, 1);
+      visibility *= handoff;
       float flashWeight = owner.tickCount < flashUntil
           ? Mth.sqrt((flashUntil - owner.tickCount - partial) / duration) : 0;
       boolean strike = flashWeight > 0 && (flash == Cue.HIT || flash == Cue.KILL || flash == Cue.HURT);
@@ -224,9 +285,9 @@ public final class CombatReticle {
         tint = lerpWhite(color, flashWeight);
       }
       boolean aimed = guide != null && guide.target();
-      float growth = 1 + aim * .14f + (strike ? flashWeight * .38f : 0);
+      float growth = 1 + Mth.lerp(partial, previousAim, aim) * .14f + (strike ? flashWeight * .38f : 0);
       int radius = Math.round(7.5f * growth);
-      int opacity = Math.round((BASE_OPACITY + 46 * flashWeight) * (up ? 1 : pointer.value()));
+      int opacity = Math.round((BASE_OPACITY + 46 * flashWeight) * (up ? 1 : pointer.value() * handoff));
       if (opacity > 0) {
         int dx = 0, dy = 0;
         if (strike && SightOptions.shake.get()) {
@@ -239,23 +300,16 @@ public final class CombatReticle {
       }
       if (guide != null) {
         if (visibility > 0) {
-          int span = guide.span(g.guiWidth(), g.guiHeight(), mc.options.fov().get(), SightOptions.scale.get());
-          float ready = up || guide.ready() >= 1 ? 1 : Mth.lerp(partial, previousReady, guide.ready());
+          int span = Math.round(motion.width(owner.tickCount, partial));
+          float ready = up ? 1 : motion.fill(owner.tickCount, partial);
           float recovery = .55f * (1 - ready);
           float strength = visibility * (1 + Math.max(recovery, .42f * flashWeight));
-          float pulse = 1;
-          if (heldSince >= 0) {
-            float wave = Mth.sin((owner.tickCount - heldSince + partial) * Mth.PI / 18);
-            pulse += .9f * wave * wave;
-          }
+          float pulse = 1 + pulse(owner.tickCount, partial);
           range(g, x, y, span, lerpWhite(tint, 1 - recovery * .25f), radius, strength, ready, pulse);
         }
-        boolean progress = !up && (guide.charging() || guide.ready() < 1);
-        // The range lines fade in from idle. Keep the short charge readable from its first tick.
-        if (progress) bar(g, x, y + 10, guide.ready(), 1);
         if (visibility > 0 && SightOptions.reach.get())
           g.drawString(mc.font, rangeText, x - mc.font.width(rangeText) / 2,
-              y + (progress || stamina ? 15 : 9), 0x9fffffff, false);
+              y + (stamina ? 15 : 9), 0x9fffffff, false);
       }
     }
     if (points) shields(g, x, y - 14, up);
@@ -267,6 +321,13 @@ public final class CombatReticle {
     int g = Math.round(Mth.lerp(amount, 255, (rgb >> 8) & 255));
     int b = Math.round(Mth.lerp(amount, 255, rgb & 255));
     return r << 16 | g << 8 | b;
+  }
+
+  private static float pulse(int tick, float partial) {
+    float tail = releasedPulse * Mth.clamp(1 - (tick - releasedAt + partial) / 3, 0, 1);
+    if (heldSince < 0) return tail;
+    float wave = Mth.sin((tick - heldSince + partial) * Mth.PI / 18);
+    return Math.max(tail, .9f * wave * wave);
   }
 
   private static int alpha(int color, int strength) {
@@ -325,7 +386,7 @@ public final class CombatReticle {
   }
 
   private static void bar(GuiGraphics g, int x, int y, float progress, float opacity) {
-    // Center on the same pixel as the crosshair. Seven windup ticks advance three pixels each.
+    // Center the standalone guard stamina display on the same pixel as the crosshair.
     int left = x - 10, right = x + 11;
     int fill = Math.round(21 * Mth.clamp(progress, 0, 1));
     if (progress < 1) fill = Math.min(fill, 20);

@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.1](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.1)
+
+### Changes
+
+- The crosshair now eases into the next weapon’s swing width, even when you scroll through several slots in a row.
+- Bows and crossbows show a short, fading line near the landing spot. Four small corners mark the hit.
+
+### Fixes
+
+- Fixed the crosshair snapping between charge and recovery during Hackers & Slashers attacks.
+- Fixed the shot guide disappearing while aiming a loaded crossbow or drawing a bow in the off hand.
+- The shot guide now stays gray-white with shaders on.
+
 ## [1.0.0](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.0)
 
 ### Added

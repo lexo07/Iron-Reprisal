@@ -78,6 +78,6 @@ To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Co
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.0.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, matching 96 × 96 parry and warning frames, and left- and right-handed Punchy tracks.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.1.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, matching 96 × 96 parry and warning frames, and left- and right-handed Punchy tracks.
 
 For the Ember & Iron pack, pass `-PcombatPack=true`. This keeps the version in the 2.x range required by HnS Integration and Local Effects. Install only one build.
