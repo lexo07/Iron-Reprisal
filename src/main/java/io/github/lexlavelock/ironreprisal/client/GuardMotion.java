@@ -1,6 +1,6 @@
 package io.github.lexlavelock.ironreprisal.client;
 
-import io.github.lexlavelock.ironreprisal.GuardNetwork.Cue;
+import static io.github.lexlavelock.ironreprisal.client.GuardTravel.pulse;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
@@ -42,38 +42,25 @@ final class GuardMotion {
     return t * t * (3 - 2 * t);
   }
 
-  private static float pulse(float t, float peak, float end) {
-    return t < peak ? ease(t / peak) : 1 - ease((t - peak) / (end - peak));
-  }
-
   static Frame sample(
-      String style, boolean right, float age, float released, float sinceHit, Cue cue) {
-    float t = age / (lift(style) * 20);
-    float out = released < 0 ? 0 : released / (style.equals("single") ? 4.6f : 5.5f);
+      String style, boolean right, float age, float initial, float released, float hit) {
+    float t = GuardTravel.held(age, released) / (lift(style) * 20);
+    float out = released < 0 ? 0 : released / GuardTravel.lowering(style);
     float fade = 1 - ease(out);
-    float weight = ease(t) * fade;
+    float weight = GuardTravel.weight(initial, age, lift(style) * 20, released, style);
     float phase = age * (style.equals("single") ? .118f : .101f);
     float breath = (Mth.sin(phase) + .18f * Mth.sin(phase * 2 + .5f)) * weight;
     float drift = Mth.sin(phase * .69f + .6f) * weight;
-    // Positive motion yields to the blow. A parry catches it, then drives it away.
-    float hit =
-        switch (cue) {
-          case PERFECT, PARRY ->
-              .27f * pulse(sinceHit, 1.05f, 2.3f)
-                  - (cue == Cue.PERFECT ? 1f : .78f) * pulse(sinceHit - 1.05f, 2.45f, 8.6f)
-                  + .09f * pulse(sinceHit - 7, 1.9f, 4.5f);
-          default -> pulse(sinceHit, 2.05f, 7.2f) - .14f * pulse(sinceHit - 5.5f, 2.3f, 5.2f);
-        };
     return new Frame(
         style,
         right,
         weight,
-        pulse(t, .46f, .98f) * fade,
-        pulse(t - .65f, .34f, 1.17f) * fade,
+        pulse(t, .46f, .98f) * fade * (1 - initial),
+        pulse(t - .65f, .34f, 1.17f) * fade * (1 - initial),
         breath,
         drift,
-        hit * ease(t * 1.5f) * fade,
-        pulse(out, .43f, 1f) * ease(t));
+        hit * (initial + (1 - initial) * ease(t * 1.5f)) * fade,
+        pulse(out, .43f, 1f) * weight);
   }
 
   // Roll the wrist independently of the reach vector. Inverse roll first so that changing
@@ -112,6 +99,25 @@ final class GuardMotion {
     last.lx = model.leftArm.xRot;
     last.ly = model.leftArm.yRot;
     last.lz = model.leftArm.zRot;
+  }
+
+  // Classic one-arm guard. Leave the player's other hand and torso alone.
+  static Runnable classic(HumanoidModel<?> model, Frame m) {
+    ModelPart arm = m.right ? model.rightArm : model.leftArm;
+    ModelPart sleeve = model instanceof PlayerModel<?> pm
+        ? (m.right ? pm.rightSleeve : pm.leftSleeve) : null;
+    PartPose saved = arm.storePose();
+    PartPose cuff = sleeve == null ? null : sleeve.storePose();
+    float sign = m.right ? 1 : -1;
+    arm.xRot = Mth.lerp(m.weight, arm.xRot, -.94248f + arm.xRot * .5f);
+    arm.yRot = Mth.lerp(m.weight, arm.yRot, -sign * .52360f);
+    arm.z += .87f * m.impact;
+    arm.xRot += .118f * m.impact;
+    if (sleeve != null) sleeve.copyFrom(arm);
+    return () -> {
+      arm.loadPose(saved);
+      if (sleeve != null) sleeve.loadPose(cuff);
+    };
   }
 
   static Runnable body(Player p, HumanoidModel<?> model, Frame m) {

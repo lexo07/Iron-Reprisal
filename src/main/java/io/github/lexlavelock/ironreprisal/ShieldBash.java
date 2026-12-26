@@ -375,7 +375,7 @@ public final class ShieldBash {
       sound(
           p,
           p.getEyePosition().add(a.facing.scale(.75)).add(0, -.32, 0),
-          SoundEvents.PLAYER_ATTACK_SWEEP,
+          Impact.Voice.SWEEP.event(),
           .55f,
           a.profile.weight().tower() ? .78f : .98f);
       return;
@@ -432,7 +432,7 @@ public final class ShieldBash {
         p, a.message(p, broken ? Stage.BREAK : Stage.HIT));
     if (broken && t instanceof ServerPlayer defender)
       PacketDistributor.sendToPlayer(defender, a.message(p, Stage.BROKEN));
-    var effect = ShieldAudio.hit(a.profile.material(), p.getRandom().nextInt(4));
+    var effect = ShieldAudio.hit(a.profile.material());
     sound(
         p,
         where,
@@ -443,7 +443,7 @@ public final class ShieldBash {
           case STANDARD -> .95f;
           case TOWER -> .79f;
         });
-    if (broken) sound(p, where, SoundEvents.SHIELD_BREAK, .38f, .9f);
+    if (broken) sound(p, where, Impact.Voice.BREAK.event(), .38f, .9f);
   }
 
   // HNS can rotate or cancel a second vanilla knockback using the previous combo step.

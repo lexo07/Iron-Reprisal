@@ -2,6 +2,7 @@ package io.github.lexlavelock.ironreprisal.client;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
 /** Drives both Punchy arm tracks and their third-person counterparts from a single grip choice. */
@@ -14,15 +15,23 @@ public final class TwoHandGuard {
     BRACE
   }
 
+  // Hand, item and camera passes can all ask about the same equipped stack in one tick.
+  private static final boolean HNS = ModList.get().isLoaded("hackersandslashers");
+  private static ItemStack equipped = ItemStack.EMPTY;
+  private static Grip selected = Grip.SINGLE;
+
+  static void prepare(LivingEntity player) {
+    equipped =
+        !HNS || player == null || !player.getOffhandItem().isEmpty()
+            ? ItemStack.EMPTY : player.getMainHandItem();
+    selected = equipped.isEmpty() ? Grip.SINGLE : Native.grip(equipped);
+  }
+
   private static class Native {
-    static Grip grip(net.minecraft.world.item.ItemStack item) {
-      if (net.dndats.hackersandslashers.utils.helper.ItemHelper.getHandedness(item)
-              != net.dndats.hackersandslashers.datapacks.enums.WeaponHandedness.TWO_HANDED
-          || !net.dndats.hackersandslashers.utils.helper.ItemHelper.isMeleeWeapon(item))
-        return Grip.SINGLE;
-      var preset = net.dndats.hackersandslashers.utils.helper.ItemHelper.resolvePresetStats(item);
-      String style = preset == null || preset.weaponStyle == null ? "" : preset.weaponStyle.name();
-      return switch (style) {
+    static Grip grip(ItemStack item) {
+      var moves = HnsSight.MOVES;
+      if (moves == null || !moves.twoHanded(item)) return Grip.SINGLE;
+      return switch (moves.style(item)) {
         case "GREATSWORD", "KATANA" -> Grip.CROSS;
         case "HAMMER", "MACE" -> Grip.HIGH;
         case "GLAIVE", "SPEAR", "TRIDENT", "STAFF", "SCYTHE" -> Grip.SHAFT;
@@ -35,13 +44,13 @@ public final class TwoHandGuard {
     if (hand != InteractionHand.MAIN_HAND
         || !e.getOffhandItem().isEmpty()
         || e.getMainHandItem().isEmpty()
-        || !ModList.get().isLoaded("hackersandslashers")) return Grip.SINGLE;
-    return Native.grip(e.getMainHandItem());
+        || !HNS) return Grip.SINGLE;
+    ItemStack item = e.getMainHandItem();
+    return item == equipped ? selected : Native.grip(item);
   }
 
-  static boolean sword(net.minecraft.world.item.ItemStack item) {
-    return !item.isEmpty() && ModList.get().isLoaded("hackersandslashers")
-        && Native.grip(item) == Grip.CROSS;
+  static boolean sword(ItemStack item) {
+    return HNS && !item.isEmpty() && (item == equipped ? selected : Native.grip(item)) == Grip.CROSS;
   }
 
   public static String profile(LivingEntity entity, InteractionHand hand) {

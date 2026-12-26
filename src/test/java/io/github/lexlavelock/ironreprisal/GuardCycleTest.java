@@ -10,6 +10,7 @@ public final class GuardCycleTest {
   }
 
   public static void main(String[] args) {
+    io.github.lexlavelock.ironreprisal.client.GuardTravelTest.run();
     io.github.lexlavelock.ironreprisal.client.WindupFrameTest.run();
     io.github.lexlavelock.ironreprisal.client.ReticleMotionTest.run();
     var g = new GuardCycle();

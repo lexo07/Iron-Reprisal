@@ -1,50 +1,116 @@
 {
   "block": {
+    "subtitle": "subtitles.iron_reprisal.block",
     "sounds": [
-      {
-        "name": "minecraft:item.shield.block",
-        "type": "event"
-      }
-    ]
-  },
-  "parry": {
-    "sounds": [
-      {
-        "name": "minecraft:item.trident.hit",
-        "type": "event"
-      }
-    ]
-  },
-  "perfect_tool": {
-    "sounds": [
-      {
-        "name": "minecraft:block.anvil.place",
-        "type": "event"
-      }
-    ]
-  },
-  "perfect_shield": {
-    "sounds": [
-      {
-        "name": "minecraft:block.anvil.land",
-        "type": "event"
-      }
-    ]
-  },
-  "fall_parry": {
-    "sounds": [
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event"
-      }
+      "iron_reprisal:block_1",
+      "iron_reprisal:block_2",
+      "iron_reprisal:block_3",
+      "iron_reprisal:block_4"
     ]
   },
   "metal": {
+    "subtitle": "subtitles.iron_reprisal.metal",
     "sounds": [
-      {
-        "name": "minecraft:entity.iron_golem.hurt",
-        "type": "event"
-      }
+      "iron_reprisal:metal_1",
+      "iron_reprisal:metal_2",
+      "iron_reprisal:metal_3",
+      "iron_reprisal:metal_4"
+    ]
+  },
+  "parry": {
+    "subtitle": "subtitles.iron_reprisal.parry",
+    "sounds": [
+      "iron_reprisal:parry_1",
+      "iron_reprisal:parry_2",
+      "iron_reprisal:parry_3",
+      "iron_reprisal:parry_4"
+    ]
+  },
+  "perfect_tool": {
+    "subtitle": "subtitles.iron_reprisal.perfect_tool",
+    "sounds": [
+      "iron_reprisal:perfect_tool_1",
+      "iron_reprisal:perfect_tool_2",
+      "iron_reprisal:perfect_tool_3"
+    ]
+  },
+  "perfect_shield": {
+    "subtitle": "subtitles.iron_reprisal.perfect_shield",
+    "sounds": [
+      "iron_reprisal:perfect_shield_1",
+      "iron_reprisal:perfect_shield_2",
+      "iron_reprisal:perfect_shield_3"
+    ]
+  },
+  "fall_parry": {
+    "subtitle": "subtitles.iron_reprisal.fall_parry",
+    "sounds": [
+      "iron_reprisal:fall_parry_1",
+      "iron_reprisal:fall_parry_2",
+      "iron_reprisal:fall_parry_3"
+    ]
+  },
+  "wood": {
+    "subtitle": "subtitles.iron_reprisal.wood",
+    "sounds": [
+      "iron_reprisal:wood_1",
+      "iron_reprisal:wood_2"
+    ]
+  },
+  "stone": {
+    "subtitle": "subtitles.iron_reprisal.stone",
+    "sounds": [
+      "iron_reprisal:stone_1",
+      "iron_reprisal:stone_2"
+    ]
+  },
+  "magic": {
+    "subtitle": "subtitles.iron_reprisal.magic",
+    "sounds": [
+      "iron_reprisal:magic_1",
+      "iron_reprisal:magic_2"
+    ]
+  },
+  "windup_wood": {
+    "subtitle": "subtitles.iron_reprisal.windup_wood",
+    "sounds": [
+      "iron_reprisal:windup_wood_1",
+      "iron_reprisal:windup_wood_2"
+    ]
+  },
+  "windup_metal": {
+    "subtitle": "subtitles.iron_reprisal.windup_metal",
+    "sounds": [
+      "iron_reprisal:windup_metal_1",
+      "iron_reprisal:windup_metal_2"
+    ]
+  },
+  "windup_stone": {
+    "subtitle": "subtitles.iron_reprisal.windup_stone",
+    "sounds": [
+      "iron_reprisal:windup_stone_1",
+      "iron_reprisal:windup_stone_2"
+    ]
+  },
+  "windup_magic": {
+    "subtitle": "subtitles.iron_reprisal.windup_magic",
+    "sounds": [
+      "iron_reprisal:windup_magic_1",
+      "iron_reprisal:windup_magic_2"
+    ]
+  },
+  "sweep": {
+    "subtitle": "subtitles.iron_reprisal.sweep",
+    "sounds": [
+      "iron_reprisal:sweep_1",
+      "iron_reprisal:sweep_2"
+    ]
+  },
+  "guard_break": {
+    "subtitle": "subtitles.iron_reprisal.guard_break",
+    "sounds": [
+      "iron_reprisal:guard_break_1",
+      "iron_reprisal:guard_break_2"
     ]
   }
 }

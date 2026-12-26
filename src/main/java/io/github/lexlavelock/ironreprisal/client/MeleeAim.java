@@ -32,7 +32,7 @@ final class MeleeAim {
   }
 
   static SwingGuide sample(LocalPlayer p) {
-    if (HNS && (p.getMainHandItem().isEmpty() || HnsSight.weapon(p.getMainHandItem())))
+    if (HNS && HnsSight.MOVES != null && (p.getMainHandItem().isEmpty() || HnsSight.weapon(p.getMainHandItem())))
       return HnsSight.sample(p);
     var guide = vanilla(p);
     var hit = Minecraft.getInstance().hitResult;

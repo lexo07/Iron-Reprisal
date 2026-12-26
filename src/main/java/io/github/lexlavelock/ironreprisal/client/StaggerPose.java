@@ -1,8 +1,6 @@
 package io.github.lexlavelock.ironreprisal.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import io.github.lexlavelock.ironreprisal.CombatStatus;
 import io.github.lexlavelock.ironreprisal.IronReprisal;
 import io.github.lexlavelock.ironreprisal.SightOptions;
@@ -38,11 +36,11 @@ public final class StaggerPose {
       total = left;
       duration.put(mob, total);
     }
-    float t = Mth.clamp(Math.min((total-left+partial+.4f)/2.4f, (left-partial)/4f), 0, 1);
+    float t = Mth.clamp(Math.min((total-left+partial+.45f)/3.8f, (left-partial)/4.8f), 0, 1);
     return t*t*(3-2*t);
   }
 
-  public static Runnable pose(Mob mob, EntityModel<?> model, PoseStack pose, float partial) {
+  public static Runnable pose(Mob mob, EntityModel<?> model, float partial) {
     if (!CombatStatus.stunned(mob)) {
       if (!duration.isEmpty()) duration.remove(mob);
       if (!visible.isEmpty()) visible.remove(mob);
@@ -52,16 +50,11 @@ public final class StaggerPose {
     float w = weight(mob, partial);
     if (w <= 0) return null;
     float age = duration.get(mob) - CombatStatus.remaining(mob) + partial;
-    float phase = age * .34f;
-    float sway = Mth.sin(phase);
-    float slump = .29f + .14f * Mth.cos(phase * 1.6f - 1.1f);
-
-    // Pivot around the soles. This also works for mobs with custom geometry,
-    // where the model may supply neither a standard head nor a biped rig.
-    pose.translate(0, 1.5f, 0);
-    pose.mulPose(Axis.ZP.rotation(w * sway * .062f));
-    pose.mulPose(Axis.XP.rotation(w * (.035f + .025f * Mth.sin(phase * 1.5f))));
-    pose.translate(0, -1.5f, 0);
+    // Let the blow settle. One slow head drift through the stun, with
+    // no rocking at the ankles or second impact halfway through.
+    float phase = age * .105f;
+    float drift = Mth.sin(phase - .85f);
+    float slump = .30f + .04f * Mth.sin(phase + .25f);
     ModelPart head = null, hat = null, right = null, left = null;
     if (model instanceof HumanoidModel<?> human) {
       head = human.head;
@@ -70,6 +63,13 @@ public final class StaggerPose {
       left = human.leftArm;
     } else if (model instanceof HeadedModel headed) {
       head = headed.getHead();
+      if (model instanceof IllagerModel<?> illager) {
+        var root = illager.root();
+        if (root.hasChild("right_arm") && root.hasChild("left_arm")) {
+          right = root.getChild("right_arm");
+          left = root.getChild("left_arm");
+        }
+      }
     } else if (model instanceof HierarchicalModel<?> rig && rig.root().hasChild("head")) {
       head = rig.root().getChild("head");
     }
@@ -79,21 +79,21 @@ public final class StaggerPose {
     for (int i = 0; i < parts.length; i++)
       if (parts[i] != null) saved[i] = parts[i].storePose();
     head.xRot = Mth.lerp(w, head.xRot, slump);
-    head.yRot = Mth.lerp(.8f*w, head.yRot, Mth.sin(phase-.55f)*.28f);
-    head.zRot += w * (.21f * Mth.sin(phase-.7f) + .05f);
+    head.yRot = Mth.lerp(.8f*w, head.yRot, drift * .079f);
+    head.zRot = Mth.lerp(w, head.zRot, .069f + .032f * drift);
     if (hat != null) { hat.xRot = head.xRot; hat.yRot = head.yRot; hat.zRot = head.zRot; }
     if (right != null) {
-      right.xRot = Mth.lerp(w, right.xRot, -.19f + sway*.14f);
-      left.xRot = Mth.lerp(w, left.xRot, -.19f - sway*.14f);
-      right.zRot += w*.12f;
-      left.zRot -= w*.12f;
+      right.setRotation(Mth.lerp(w, right.xRot, -.105f), Mth.lerp(w, right.yRot, 0),
+          Mth.lerp(w, right.zRot, .067f));
+      left.setRotation(Mth.lerp(w, left.xRot, -.105f), Mth.lerp(w, left.yRot, 0),
+          Mth.lerp(w, left.zRot, -.067f));
     }
     return () -> {
       for (int i=0; i<parts.length; i++) if (saved[i] != null) parts[i].loadPose(saved[i]);
     };
   }
 
-  // One orbit per effect. The client cuts it short if the effect is cleared.
+  // One group per effect. The client cuts it short if the effect is cleared.
   @SubscribeEvent
   public static void stars(RenderLivingEvent.Post<?, ?> event) {
     if (!(event.getEntity() instanceof Mob mob) || !SightOptions.stunStars.get()
@@ -140,11 +140,11 @@ public final class StaggerPose {
       float w = weight(actor, partial);
       if (w <= .02f) return;
       float radius = Mth.clamp(actor.getBbWidth() * .64f, .32f, .72f);
-      float angle = (age + partial) * .27f + index * Mth.TWO_PI / 3;
+      float angle = (age + partial) * .138f + index * Mth.TWO_PI / 3;
       Vec3 origin = actor.getPosition(partial).subtract(camera.getPosition()).add(
-          radius*Mth.cos(angle), actor.getBbHeight()+.18f+.09f*Mth.sin(2*angle), radius*Mth.sin(angle));
+          radius*Mth.cos(angle), actor.getBbHeight()+.16f+.042f*Mth.sin(2*angle), radius*Mth.sin(angle));
       // Use one full-bright quad per star. Only coverage at its edge varies.
-      float half = radius * .166f * w;
+      float half = radius * .181f * w;
       point(out, camera, origin, -half, half, sprite.getU0(), sprite.getV0());
       point(out, camera, origin, -half, -half, sprite.getU0(), sprite.getV1());
       point(out, camera, origin, half, -half, sprite.getU1(), sprite.getV1());

@@ -2,5 +2,20 @@
   "key.categories.iron_reprisal": "Iron Reprisal",
   "key.iron_reprisal.guard": "Guard",
   "key.iron_reprisal.only": "Guard Only",
-  "effect.iron_reprisal.stagger": "Staggered"
+  "effect.iron_reprisal.stagger": "Staggered",
+  "subtitles.iron_reprisal.block": "Attack blocked",
+  "subtitles.iron_reprisal.metal": "Shield clangs",
+  "subtitles.iron_reprisal.parry": "Attack parried",
+  "subtitles.iron_reprisal.perfect_tool": "Perfect weapon parry",
+  "subtitles.iron_reprisal.perfect_shield": "Perfect shield parry",
+  "subtitles.iron_reprisal.fall_parry": "Landing braced",
+  "subtitles.iron_reprisal.wood": "Shield thumps",
+  "subtitles.iron_reprisal.stone": "Stone shield strikes",
+  "subtitles.iron_reprisal.magic": "Enchanted shield strikes",
+  "subtitles.iron_reprisal.windup_wood": "Wooden shield raised",
+  "subtitles.iron_reprisal.windup_metal": "Metal shield raised",
+  "subtitles.iron_reprisal.windup_stone": "Stone shield raised",
+  "subtitles.iron_reprisal.windup_magic": "Enchanted shield raised",
+  "subtitles.iron_reprisal.sweep": "Shield swings",
+  "subtitles.iron_reprisal.guard_break": "Guard broken"
 }

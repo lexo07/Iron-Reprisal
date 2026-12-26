@@ -4,7 +4,7 @@ plugins {
 }
 
 // The combat pack's existing integrations require the 2.x version line.
-version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.12' : '1.0.2'
+version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.14' : '1.0.2'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 
@@ -13,13 +13,40 @@ neoForge.version = '21.1.268'
 
 def modsDir = file(findProperty('modsDir') ?: 'libs')
 def integrationMods = fileTree(modsDir) {
-    include 'emf_compat_core*.jar', 'hackersandslashers-*.jar', 'ParCool-*.jar',
+    include 'emf_compat_core*.jar', 'hnscript-*.jar', 'ParCool-*.jar',
             'punchy-*.jar', 'spartanshieldsunofficial-*.jar',
             'spartan_weaponry_unofficial-*.jar'
 }
 
+// HnS changed its move and weapon types between the two releases. Compile each
+// adapter with its own API. Neither dependency is bundled with the mod.
+def combatApis = fileTree(modsDir) { include 'hackersandslashers-*.jar' }.files
+if (findProperty('otherHns')) combatApis += file(findProperty('otherHns'))
+def adapters = [:]
+combatApis.each { api ->
+    new java.util.zip.ZipFile(api).withCloseable { zip ->
+        def folder = 'net/dndats/hackersandslashers/'
+        def name = zip.getEntry(folder + 'scripting/loaders/MoveDefinitionLoader.class') ? 'HnsScript' :
+                zip.getEntry(folder + 'datapacks/loaders/MoveDefinitionLoader.class') ? 'HnsLegacy' : null
+        if (!name || adapters[name]) throw new GradleException("Unrecognized or duplicate HnS API in " + api.name)
+        adapters[name] = api
+    }
+}
+
 dependencies {
     compileOnly integrationMods
+    if (adapters) compileOnly files(adapters.values().first())
+}
+
+adapters.each { name, api ->
+    def adapter = tasks.register("compile" + name, JavaCompile) {
+        dependsOn tasks.named('compileJava')
+        source fileTree("src/" + name + "/java")
+        classpath = files(tasks.named('compileJava').flatMap { it.destinationDirectory },
+                sourceSets.main.compileClasspath.filter { !combatApis.contains(it) }, api)
+        destinationDirectory = layout.buildDirectory.dir("classes/java/" + name)
+    }
+    tasks.named('jar') { from adapter.flatMap { it.destinationDirectory } }
 }
 
 tasks.named('processResources') {
@@ -62,7 +89,28 @@ def checkMod = tasks.register('checkMod') {
                     !meta.contains('version="' + project.version + '"')) {
                 throw new GradleException('Unexpected Iron Reprisal metadata')
             }
-            read('assets/iron_reprisal/lang/en_us.json')
+            adapters.keySet().each { name ->
+                if (!zip.getEntry("io/github/lexlavelock/ironreprisal/client/" + name + ".class"))
+                    throw new GradleException("Missing " + name + " adapter")
+            }
+            def parser = new groovy.json.JsonSlurper()
+            def lang = parser.parseText(read('assets/iron_reprisal/lang/en_us.json'))
+            def audio = parser.parseText(read('assets/iron_reprisal/sounds.json'))
+            def expected = ['block', 'metal', 'parry', 'perfect_tool', 'perfect_shield', 'fall_parry',
+                            'wood', 'stone', 'magic', 'windup_wood', 'windup_metal', 'windup_stone',
+                            'windup_magic', 'sweep', 'guard_break']
+            expected.each { key ->
+                def group = audio[key]
+                if (!lang[group?.subtitle] || group?.sounds?.size() < 2)
+                    throw new GradleException("Missing sound group or subtitle: ${key}")
+                group.sounds.each { id ->
+                    if (!(id instanceof String) || !id.startsWith('iron_reprisal:'))
+                        throw new GradleException("Expected a bundled sound for ${key}")
+                    def sample = zip.getEntry("assets/iron_reprisal/sounds/" + id.split(':')[1] + ".ogg")
+                    if (!sample || sample.size < 1024)
+                        throw new GradleException("Missing sound file for ${id}")
+                }
+            }
             def icon = 'iron_reprisal.png'
             if (!meta.contains('logoFile="' + icon + '"') || !zip.getEntry(icon)?.size) {
                 throw new GradleException('Missing mod icon')
@@ -88,12 +136,25 @@ def checkMod = tasks.register('checkMod') {
             ['single', 'cross', 'high', 'shaft', 'brace'].each { style ->
                 ['left', 'right'].each { hand ->
                     def name = "iron_reprisal_guard_${style}_${hand}"
+                    if (clips[name]?.loop)
+                        throw new GradleException("A guard must hold its last pose instead of looping: " + name)
                     def bones = clips[name]?.bones
                     def support = hand == 'left' ? 'right' : 'left'
                     if (!bones?."${hand}_arm" || !bones?."itemgrip_${hand}" ||
                             (style != 'single' && !bones?."${support}_arm")) {
                         throw new GradleException("Missing guard tracks for ${name}")
                     }
+                }
+            }
+            def bashes = parser.parseText(read('assets/minecraft/punchy/animations/iron_reprisal.animation.json')).animations
+            // Contact and recovery run on the same clock in both camera views.
+            [light: 12, standard: 18, tower: 21].each { style, ticks ->
+                ['left', 'right'].each { hand ->
+                    def name = 'iron_reprisal_bash_' + style + '_' + hand
+                    def clip = bashes[name]
+                    if (!clip || clip.loop || clip.animation_length * 20 != ticks ||
+                            !clip.bones[hand + '_arm'] || !clip.bones['itemgrip_' + hand])
+                        throw new GradleException("Missing or mistimed shield bash: " + name)
                 }
             }
         }

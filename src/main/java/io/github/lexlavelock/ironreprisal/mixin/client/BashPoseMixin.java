@@ -42,7 +42,7 @@ public abstract class BashPoseMixin {
       iron$restore = BashClient.pose(p, m, partial);
       if (iron$restore != null) iron$owner = e;
     } else if (e instanceof Mob mob && iron$restore == null) {
-      iron$restore = StaggerPose.pose(mob, getModel(), pose, partial);
+      iron$restore = StaggerPose.pose(mob, getModel(), partial);
       if (iron$restore != null) iron$owner = e;
     }
   }

@@ -13,9 +13,9 @@ import punchy.client.animation.PunchyAnimationManager;
 
 /** Solve both wrists from one point on the hilt, before Punchy places the item. */
 public final class SwordGrip {
-  private static int owner, checked;
-  private static Item weapon;
-  private static boolean sword, guarding;
+  private static int owner, prepared;
+  private static Item selectedSword, outgoingSword;
+  private static boolean guarding;
   private static double last = -100, drawn, change, lowering;
   private static float guard, start;
   private static boolean puttingAway;
@@ -33,25 +33,41 @@ public final class SwordGrip {
           || !p.getOffhandItem().isEmpty() || !item.is(p.getMainHandItem().getItem())) return null;
       DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
       if (slots == null || !slots.iron$ready() || slots.iron$main().is(item.getItem())) return null;
-      return TwoHandGuard.sword(item) ? PunchyApi.NO_STACK : null;
+      return item.getItem() == selectedSword ? PunchyApi.NO_STACK : null;
     });
     PunchyApi.offArmVisibility("iron_reprisal",
         p -> p instanceof LocalPlayer player && active(player) ? Boolean.TRUE : null);
   }
 
+  // Punchy can still be lowering the previous slot while drawing the newly selected one.
+  // Resolve both on the client tick. Visibility queries only compare the displayed item.
+  static void prepare(LocalPlayer p) {
+    selectedSword = outgoingSword = null;
+    if (p == null) {
+      last = -100;
+      return;
+    }
+    prepared = p.getId();
+    ItemStack selected = p.getMainHandItem();
+    if (p.getOffhandItem().isEmpty() && TwoHandGuard.sword(selected))
+      selectedSword = selected.getItem();
+    DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
+    if (slots == null || !slots.iron$ready() || !slots.iron$off().isEmpty()) return;
+    ItemStack shown = slots.iron$main();
+    if (shown.getItem() != selected.getItem() || !p.getOffhandItem().isEmpty()) {
+      if (TwoHandGuard.sword(shown)) outgoingSword = shown.getItem();
+    }
+  }
+
   static boolean active(LocalPlayer p) {
-    if (!p.isAlive() || p.isSpectator() || p.isSleeping() || p.isSwimming()
+    if ((selectedSword == null && outgoingSword == null) || p.getId() != prepared
+        || !p.isAlive() || p.isSpectator() || p.isSleeping() || p.isSwimming()
         || p.isFallFlying() || p.isUsingItem()) return false;
     DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
     boolean ready = slots != null && slots.iron$ready();
-    ItemStack held = ready ? slots.iron$main() : p.getMainHandItem();
-    if (!(ready ? slots.iron$off() : p.getOffhandItem()).isEmpty() || held.isEmpty()) return false;
-    if (checked != p.tickCount || weapon != held.getItem() || owner != p.getId()) {
-      checked = p.tickCount;
-      weapon = held.getItem();
-      sword = TwoHandGuard.sword(held);
-    }
-    return sword;
+    if (!(ready ? slots.iron$off() : p.getOffhandItem()).isEmpty()) return false;
+    Item item = (ready ? slots.iron$main() : p.getMainHandItem()).getItem();
+    return item == selectedSword || item == outgoingSword;
   }
 
   private static float ease(float f) {
@@ -93,9 +109,12 @@ public final class SwordGrip {
       if (reset) {
         owner = p.getId();
         drawn = draw ? now - pose.getCurrentTime() * 20 + 1 : now - 20;
-        guarding = puttingAway = false;
-        guard = start = 0;
-        change = now - 20;
+        // Re-entering first person during a hold should resume the existing grip.
+        var frame = Hands.weaponFrame(p, partial);
+        guarding = Hands.raised() && !out && frame != null;
+        puttingAway = false;
+        guard = start = frame == null ? 0 : frame.weight();
+        change = guard == 0 || guard == 1 ? now - 20 : now;
       }
       if (out && !puttingAway) {
         lowering = now;

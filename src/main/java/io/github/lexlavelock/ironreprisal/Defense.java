@@ -63,7 +63,7 @@ public final class Defense {
       interrupt(p, Rules.lock.get());
       sync(p);
       if (Rules.sounds.get())
-        p.level().playSound(null, p.blockPosition(), SoundEvents.SHIELD_BREAK,
+        p.level().playSound(null, p.blockPosition(), Impact.Voice.BREAK.event(),
             SoundSource.PLAYERS, Rules.volume.get() * .006f, 1.12f);
     }
 

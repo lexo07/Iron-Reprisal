@@ -23,7 +23,16 @@ public final class Impact {
     PERFECT("perfect_tool"),
     SHIELD("perfect_shield"),
     FALL("fall_parry"),
-    METAL("metal");
+    METAL("metal"),
+    WOOD("wood"),
+    STONE("stone"),
+    MAGIC("magic"),
+    RAISE_WOOD("windup_wood"),
+    RAISE_METAL("windup_metal"),
+    RAISE_STONE("windup_stone"),
+    RAISE_MAGIC("windup_magic"),
+    SWEEP("sweep"),
+    BREAK("guard_break");
     public final String id;
     private final DeferredHolder<SoundEvent, SoundEvent> sound;
 

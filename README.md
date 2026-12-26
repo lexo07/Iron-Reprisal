@@ -25,7 +25,7 @@ Watch the attacker’s head. **Three gold stars** mean you have time to strike b
 <details>
 <summary>Watch the same parry in third person</summary>
 
-![A vindicator drops its head and sways after a perfect parry.](docs/perfect-parry-side.gif)
+![The vindicator lowers its head as three gold stars circle above it.](docs/perfect-parry-side.gif)
 
 </details>
 
@@ -86,10 +86,12 @@ Cooldowns start when you begin the bash. All timings use the default settings at
 
 | Sword parry | Shield bash |
 | :---: | :---: |
-| ![A sword turns aside a vindicator’s axe.](docs/parry.gif) | ![Bashing a charging vindicator.](docs/bash.gif) |
+| ![A sword turns aside a vindicator’s axe.](docs/parry.gif) | ![Pushing a vindicator back with a shield.](docs/bash.gif) |
 | ![The same sword parry in third person.](docs/parry-side.gif) | ![The attacker is knocked back by the shield.](docs/bash-side.gif) |
 
-The first-person clips use [Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy). Third-person guard poses work on their own.
+Without [Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy), a sword rests across your chest like it did in classic Minecraft. With Punchy, you can see both hands brace a greatsword. In either view, your guard gives a little when a hit lands and pushes back on a parry.
+
+Iron Reprisal includes its own [combat sounds](src/main/resources/IRON-REPRISAL-SOUNDS.txt). You can hear the difference between a block, a parry and a guard break.
 
 ## Reading the crosshair
 
@@ -110,14 +112,14 @@ You can [turn off the shot guide, change the crosshair or disable camera movemen
 ### Recommended
 
 - **Punchy** - adds first-person animations for raising your guard, taking a hit, parrying and bashing.
-- **Hackers & Slashers** - lets heavy weapons use a two-handed guard. Leave your offhand empty to brace the handle with both hands.
+- **Hackers & Slashers** - leave your offhand empty to brace a heavy weapon with both hands. The crosshair follows your next swing in beta 3 and the HnScript version of beta 4.
 - **ParCool** - shares one stamina bar between movement, guarding and shield bashes.
 
 ### Compatibility
 
 - **Spartan Shields Unofficial** - uses the same bash controls as a regular shield. Payback and Firebrand work with bashes.
 - **EMF Compat Core** - keeps third-person guard poses in sync with custom player models.
-- **Fresh Animations and Entity Model Features** - stunned mobs keep their custom models. Iron Reprisal adds a brief sway while they recover.
+- **Fresh Animations and Entity Model Features** - stunned mobs keep their custom models. They lower their heads and relax their arms until the stun wears off.
 - **HnS Integration** - a brief glint on a mob’s weapon hand warns you before a swing. Several enemies can flash at once without playing a sound for every attack.
 - **[Gilded Fate](https://github.com/lexo07/Gilded-Fate)** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a perfect parry’s stagger. The shot guide accounts for projectile speed bonuses.
 

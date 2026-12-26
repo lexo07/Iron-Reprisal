@@ -40,6 +40,7 @@ public final class LocalSounds {
     if (!Files.isRegularFile(config)) return;
     try {
       JsonObject options = JsonParser.parseString(Files.readString(config)).getAsJsonObject();
+      if (options.has("enabled") && !options.get("enabled").getAsBoolean()) return;
       Path file = Path.of(options.get("archive").getAsString());
       String dir = options.get("folder").getAsString();
       if (!Files.isRegularFile(file) || !dir.matches("[a-zA-Z0-9_/-]+"))
@@ -101,6 +102,7 @@ public final class LocalSounds {
       if (!list.isEmpty()) {
         var group = new JsonObject();
         group.addProperty("replace", true);
+        group.addProperty("subtitle", "subtitles.iron_reprisal." + name);
         group.add("sounds", list);
         sounds.add(name, group);
       }

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.*;
 import net.neoforged.fml.ModList;
@@ -30,27 +31,15 @@ public final class BashClient {
       int item,
       long ticket,
       long serial,
-      int contact) {
-    Motion confirm(Player p) {
-      return new Motion(
-          start,
-          hand,
-          weight,
-          grip,
-          item,
-          ticket,
-          serial,
-          Math.clamp(p.tickCount - start, weight.hit, weight.hit + 2));
+      boolean confirmed) {
+    Motion confirm() {
+      return new Motion(start, hand, weight, grip, item, ticket, serial, true);
     }
 
     float phase(Player p, float partial) {
-      float t = p.tickCount - start + partial;
-      if (t <= weight.hit) return t;
-      // Hold the contact pose only if the server result is still in flight.
-      // Two ticks maximum. Recover in the remaining time without changing gameplay.
-      int end = contact < 0 ? weight.hit + 2 : contact;
-      if (t <= end) return weight.hit;
-      return weight.hit + (t - end) * (weight.duration - weight.hit) / (weight.duration - end);
+      // Use the same uninterrupted clock as the Punchy clip. A late result
+      // can add hit feedback, but must never pause the arm or rush its return.
+      return p.tickCount - start + partial;
     }
   }
 
@@ -162,8 +151,8 @@ public final class BashClient {
         || msg.stage() == ShieldBash.Stage.BREAK
         || msg.stage() == ShieldBash.Stage.MISS) {
       var live = actions.get(p);
-      if (live == null || msg.serial() != live.serial || live.contact >= 0) return;
-      actions.put(p, live.confirm(p));
+      if (live == null || msg.serial() != live.serial || live.confirmed) return;
+      actions.put(p, live.confirm());
       if (p == mc.player && msg.stage() != ShieldBash.Stage.MISS)
         ReprisalFeedback.bash(msg.weight(), msg.stage() == ShieldBash.Stage.BREAK);
       return;
@@ -192,13 +181,13 @@ public final class BashClient {
             msg.item(),
             ticket,
             msg.serial(),
-            age >= msg.weight().hit ? msg.weight().hit : -1));
+            age >= msg.weight().hit));
   }
 
   private static void stop(Player p) {
     Motion m = actions.remove(p);
     if (m == null) return;
-    if (m.ticket != 0) BashPunchy.stop(m.ticket);
+    if (m.ticket != 0) BashPunchy.releaseBash(m.ticket, p.tickCount - m.start < m.weight.duration);
     if (ModList.get().isLoaded("emf_compat_core")) Emf.clear(p);
   }
 
@@ -323,26 +312,48 @@ public final class BashClient {
     return t * t * (3 - 2 * t);
   }
 
-  // Draw in, drive on the contact tick, settle, and lower the arm.
-  private static float extension(float age, boolean tower) {
-    int hit = tower ? 5 : 4;
-    return -.24f * ease(age / (hit - 2))
-        + 1.24f * ease((age - hit + 2) / 2)
-        - ease((age - hit - .6f) / ((tower ? 15 : 12) - hit - 1));
+  static float shieldLift(Player player, boolean right, float partial) {
+    Motion motion = motion(player);
+    if (motion == null || Hands.right(player, motion.hand) != right) return 0;
+    if (!player.getItemInHand(motion.hand).is(net.minecraft.world.item.Items.SHIELD)) return 0;
+    // Keep the raised guard through anticipation. By contact the authored
+    // bash owns the entire pose, including the overshoot and recovery.
+    float phase = motion.phase(player, partial) / motion.weight.hit;
+    return 1 - ease((phase - .28f) / .72f);
   }
 
-  public static void hand(Player p, InteractionHand hand, float partial, PoseStack poses) {
+  public static ItemStack keepGrip(Player player, InteractionHand hand, ItemStack shown) {
+    var held = player.getItemInHand(hand);
+    if (shown == held || shown.isEmpty() || held.isEmpty() || !ItemStack.isSameItem(shown, held)
+        || shown.getDamageValue() >= held.getDamageValue()) return shown;
+    var bash = motion(player);
+    if ((bash == null || bash.hand != hand) && !Hands.posing(player, hand)) return shown;
+    // A durability packet replaces the client stack. A change to any other
+    // component must still go through the normal item swap.
+    var worn = shown.copy();
+    worn.setDamageValue(held.getDamageValue());
+    return ItemStack.matches(worn, held) ? held : shown;
+  }
+
+  public static void hand(LivingEntity actor, ItemStack shown, ItemDisplayContext view, PoseStack poses) {
+    var mc = Minecraft.getInstance();
+    if (!(actor instanceof Player p) || p != mc.player
+        || (view != ItemDisplayContext.FIRST_PERSON_LEFT_HAND && view != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+        || !Loadout.shield(shown)) return;
+    boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+    var hand = left == (p.getMainArm() == HumanoidArm.LEFT)
+        ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+    if (!p.getItemInHand(hand).is(shown.getItem())) return;
     var m = motion(p);
-    if (m == null || m.hand != hand) return;
-    if (m.ticket != 0 && BashPunchy.owns(m.ticket, hand)) return;
-    float age = m.phase(p, partial);
-    float drive = extension(age * m.weight.rate(), m.weight.tower());
-    float up = 1 - ease((age - m.weight.hit - 1) / 5);
-    float side =
-        (p.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1 : -1;
-    poses.translate(-side * (.21f * up + .075f * drive), .14f * up + .065f * drive, -.57f * drive);
-    poses.mulPose(Axis.YP.rotationDegrees(-side * (19 * up + 9 * drive)));
-    poses.mulPose(Axis.XP.rotationDegrees(8 * drive));
+    if (m != null && m.hand != hand) m = null;
+    // A queued Punchy bash already owns the hand. Do not insert a frame
+    // of the fallback between the stock shield pose and the first key.
+    if (ModList.get().isLoaded("punchy") && BashPunchy.ownsHand(hand)
+        && (m == null || m.ticket != 0)) return;
+    float partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
+    float age = m == null ? -1 : m.phase(p, partial) * m.weight.rate();
+    ShieldGrip.apply(p, shown, view, poses, partial, p.isUsingItem() && p.getUsedItemHand() == hand,
+        age, m != null && m.weight.tower());
   }
 
   private static Motion thirdPerson(Player p) {

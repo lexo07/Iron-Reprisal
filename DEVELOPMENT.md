@@ -34,7 +34,7 @@ Warning sounds are at least 700 ms apart at 20 ticks per second. Warnings that r
 
 To turn off camera movement, set `enabled` to `false` in `config/iron_reprisal/impact.json`.
 
-The default sounds use Minecraft’s sound events. To use your own recordings, open `config/iron_reprisal/local-audio.json`. Set `archive` to the full path of a ZIP and `folder` to the sound directory inside it. Missing Ogg files fall back to the default sounds.
+The [combat sounds](src/main/resources/IRON-REPRISAL-SOUNDS.txt) ship with the mod. To use a local sound pack, set `enabled` to `true` in `config/iron_reprisal/local-audio.json`. Set `archive` to the full path of the ZIP and `folder` to its sound directory. Missing files use the included sounds. Set `enabled` to `false` to switch back.
 
 ## Server settings
 
@@ -73,6 +73,8 @@ Use JDK 21. The included Gradle wrapper uses Gradle 8.14.3 and the build targets
 
 To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Compat Core**, **Hackers & Slashers**, **ParCool**, **Punchy**, **Spartan Shields Unofficial** and **Spartan Weaponry Unofficial** in `libs/`. These files stay out of the finished JAR. Players can use Iron Reprisal on its own.
 
+For a build that supports both Hackers & Slashers versions, put beta 4 and HnScript in the mods folder and pass the beta 3 JAR separately with `-PotherHns="/path/to/hackersandslashers-2.0-beta3.jar"`. Each adapter compiles against its own move definitions. With only one version available, Gradle builds just that adapter. Install only one version of Hackers & Slashers in the game.
+
 | Platform | Command |
 | --- | --- |
 | Windows PowerShell | `.\gradlew.bat build` |
@@ -80,6 +82,6 @@ To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Co
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.2.jar`. The build runs `testGuard` to check parry timing, guard recovery, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, and left- and right-handed Punchy tracks.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.2.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, the bundled sound bank and the timing of left- and right-handed Punchy bashes.
 
 For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.

@@ -2,7 +2,6 @@ package io.github.lexlavelock.ironreprisal.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import io.github.lexlavelock.ironreprisal.*;
 import io.github.lexlavelock.ironreprisal.GuardNetwork.*;
 import java.util.*;
@@ -41,14 +40,18 @@ public final class Hands {
     e.register(ONLY);
   }
 
-  private record Pose(InteractionHand hand, int item, int start, long seq) {}
+  private record Pose(InteractionHand hand, int item, int start, long seq, float initial) {}
 
   private record Release(Pose pose, float start) {}
 
   private static final Map<Player, Release> lowering = new WeakHashMap<>();
   private static final Map<Player, Pose> poses = new WeakHashMap<>();
 
-  private record Contact(int tick, Cue cue) {}
+  private record Contact(int tick, float parry, float carry) {
+    float displacement(Player p, float partial) {
+      return GuardTravel.response(p.tickCount - tick + partial, parry, carry);
+    }
+  }
 
   private static final Map<Player, Contact> recoil = new WeakHashMap<>();
   private static long next, active, pulseTime;
@@ -79,6 +82,13 @@ public final class Hands {
 
   public static boolean guarding(LivingEntity e) {
     return e instanceof Player p && current(p) != null;
+  }
+
+  static boolean posing(Player p, InteractionHand hand) {
+    var held = current(p);
+    if (held != null) return held.hand == hand;
+    var tail = lowering.get(p);
+    return tail != null && tail.pose.hand == hand && p.tickCount - tail.start < 6;
   }
 
   private static Pose current(Player p) {
@@ -126,7 +136,10 @@ public final class Hands {
 
   @SubscribeEvent
   public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
-    if (ModList.get().isLoaded("punchy")) event.enqueueWork(() -> SwordGrip.install());
+    if (ModList.get().isLoaded("punchy")) event.enqueueWork(() -> {
+      SwordGrip.install();
+      BashPunchy.install();
+    });
   }
 
   private static void raise(LocalPlayer p) {
@@ -137,21 +150,24 @@ public final class Hands {
     if (Loadout.shield(stack) && !p.isUsingItem()) p.startUsingItem(hand);
     active = ++next;
     owner = p;
-    var tail = lowering.remove(p);
     int item = Item.getId(stack.getItem());
-    // A second press during recovery should reverse the current travel. Starting
-    // at the first key here would pull the blade down a second time.
-    resumeGrip =
-        tail != null
-            && tail.pose.hand == hand
-            && tail.pose.item == item
-            && p.tickCount - tail.start < 5;
-    recoil.remove(p);
-    poses.put(p, new Pose(hand, item, p.tickCount, active));
+    beginPose(p, hand, item, active);
     BashClient.guardInput(active);
     if (!Loadout.shield(stack)) animate(p, hand);
     PacketDistributor.sendToServer(
         new Input(active, true, hand == InteractionHand.OFF_HAND, Item.getId(stack.getItem())));
+  }
+
+  private static void beginPose(Player p, InteractionHand hand, int item, long seq) {
+    var tail = lowering.remove(p);
+    float initial = 0;
+    if (tail != null && tail.pose.hand == hand && tail.pose.item == item) {
+      String profile = TwoHandGuard.profile(p, hand);
+      initial = GuardTravel.weight(tail.pose.initial, p.tickCount - tail.pose.start,
+          20 * GuardMotion.lift(profile), p.tickCount - tail.start, profile);
+    }
+    if (initial == 0) recoil.remove(p);
+    poses.put(p, new Pose(hand, item, p.tickCount, seq, initial));
   }
 
   private static void lower(boolean notify) {
@@ -169,7 +185,7 @@ public final class Hands {
 
   private static void remove(Player p) {
     Pose pose = poses.remove(p);
-    if (pose != null && !Loadout.shield(p.getItemInHand(pose.hand))) {
+    if (pose != null) {
       lowering.put(p, new Release(pose, p.tickCount));
     } else {
       lowering.remove(p);
@@ -181,6 +197,10 @@ public final class Hands {
   @SubscribeEvent
   public static void tick(ClientTickEvent.Post e) {
     var p = Minecraft.getInstance().player;
+    if (ModList.get().isLoaded("punchy")) {
+      TwoHandGuard.prepare(p);
+      SwordGrip.prepare(p);
+    }
     if (p != owner && owner != null) {
       lower(false);
       owner = null;
@@ -218,6 +238,8 @@ public final class Hands {
 
   @SubscribeEvent
   public static void reset(ClientPlayerNetworkEvent.LoggingOut e) {
+    TwoHandGuard.prepare(null);
+    if (ModList.get().isLoaded("punchy")) SwordGrip.prepare(null);
     lower(false);
     owner = null;
     poses.clear();
@@ -276,15 +298,10 @@ public final class Hands {
     switch (msg.cue()) {
       case RAISE -> {
         if (!mine) {
-          lowering.remove(p);
-          recoil.remove(p);
-          poses.put(
-              p,
-              new Pose(
-                  msg.off() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND,
-                  msg.value(),
-                  p.tickCount,
-                  msg.seq()));
+          var previous = poses.get(p);
+          if (previous == null || previous.seq != msg.seq())
+            beginPose(p, msg.off() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND,
+                msg.value(), msg.seq());
         }
       }
       case REJECT, LOWER, BREAK -> {
@@ -295,7 +312,10 @@ public final class Hands {
         } else remove(p);
       }
       case PERFECT, PARRY, BLOCK -> {
-        recoil.put(p, new Contact(p.tickCount, msg.cue()));
+        Contact previous = recoil.get(p);
+        float carry = previous == null ? 0 : previous.displacement(p, 0);
+        float parry = msg.cue() == Cue.PERFECT ? 1 : msg.cue() == Cue.PARRY ? .78f : 0;
+        recoil.put(p, new Contact(p.tickCount, parry, carry));
         if (mine) {
           response = msg.cue() == Cue.PERFECT ? 2 : msg.cue() == Cue.PARRY ? 1 : 0;
           pulseTime = System.currentTimeMillis();
@@ -317,24 +337,26 @@ public final class Hands {
     }
   }
 
-  private static boolean resumeGrip;
   private static int requestedAt;
   private static long clip;
   private static boolean punchyRelease;
   private static String currentClip = "";
 
+  static boolean requests(String name) {
+    return raised() && name.equals(currentClip);
+  }
+
   private static void stop() {
-    if (clip != 0) BashPunchy.stop(clip);
+    if (clip != 0) BashPunchy.releaseGuard(clip, currentClip);
     clip = 0;
     currentClip = "";
   }
 
   private static void animate(LocalPlayer p, InteractionHand hand) {
-    if (!ModList.get().isLoaded("punchy")
-        || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-      stop();
-      return;
-    }
+    if (!ModList.get().isLoaded("punchy")) return;
+    // A brief change of perspective should not restart the draw. The same
+    // live guard can resume as soon as the hands are visible again.
+    if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
     var profile = TwoHandGuard.profile(p, hand);
     var name = "iron_reprisal_guard_" + profile + "_" + (right(p, hand) ? "right" : "left");
     if (name.equals(currentClip)
@@ -343,15 +365,47 @@ public final class Hands {
               || BashPunchy.owns(clip, hand))) return;
     stop();
     float lift = GuardMotion.lift(profile);
-    float age = resumeGrip ? lift : Math.max(0, p.tickCount - poses.get(p).start) / 20f;
+    Pose pose = poses.get(p);
+    float age = Math.max(0, p.tickCount - pose.start) / 20f + lift * pose.initial;
     requestedAt = p.tickCount;
-    clip = BashPunchy.guard(name, hand, profile.equals("single"), age, lift);
-    punchyRelease = clip != 0;
     currentClip = name;
+    clip = BashPunchy.guard(name, hand, profile.equals("single"), age);
+    punchyRelease = clip != 0;
   }
 
-  private static boolean right(Player p, InteractionHand hand) {
+  static boolean right(Player p, InteractionHand hand) {
     return (p.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
+  }
+
+  static float shieldLift(Player p, boolean right, float partial) {
+    var pose = current(p);
+    float released = -1;
+    if (pose == null) {
+      var tail = lowering.get(p);
+      if (tail == null) return 0;
+      released = p.tickCount - tail.start + partial;
+      if (released >= 4.6f) return 0;
+      pose = tail.pose;
+    }
+    if (right(p, pose.hand) != right || !p.getItemInHand(pose.hand).is(net.minecraft.world.item.Items.SHIELD))
+      return 0;
+    return GuardTravel.weight(pose.initial, p.tickCount - pose.start + partial, 7.8f, released, "single");
+  }
+
+  static float shieldResponse(Player p, boolean right, float partial) {
+    var contact = recoil.get(p);
+    if (contact == null) return 0;
+    var pose = current(p);
+    float fade = 1;
+    if (pose == null) {
+      var release = lowering.get(p);
+      if (release == null || p.swinging || p.isUsingItem() || BashClient.bashing(p)) return 0;
+      pose = release.pose;
+      if (Item.getId(p.getItemInHand(pose.hand).getItem()) != pose.item) return 0;
+      fade = GuardTravel.shieldFade(p.tickCount - release.start + partial);
+    }
+    if (right(p, pose.hand) != right || !Loadout.shield(p.getItemInHand(pose.hand))) return 0;
+    return fade * contact.displacement(p, partial);
   }
 
   static GuardMotion.Frame weaponFrame(Player p, float partial) {
@@ -382,40 +436,57 @@ public final class Hands {
         TwoHandGuard.profile(p, pose.hand),
         right(p, pose.hand),
         time - pose.start,
+        pose.initial,
         released,
-        contact == null ? 100 : time - contact.tick,
-        contact == null ? Cue.BLOCK : contact.cue);
+        contact == null ? 0 : contact.displacement(p, partial));
   }
 
   public static void hand(
-      AbstractClientPlayer p, InteractionHand hand, float partial, PoseStack stack) {
-    if (clip != 0) return;
+      AbstractClientPlayer p, InteractionHand hand, ItemStack shown, float partial, PoseStack stack) {
+    if (clip != 0 || shown.isEmpty() || !shown.is(p.getItemInHand(hand).getItem())) return;
+    if (Loadout.shield(shown)) {
+      if (ModList.get().isLoaded("punchy") && BashPunchy.ownsHand(hand)) return;
+      float reaction = shieldResponse(p, right(p, hand), partial);
+      if (reaction != 0) {
+        stack.translate(0, -.042f * reaction, .13f * reaction);
+        stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-4 * reaction));
+      }
+      return;
+    }
     var frame = weaponFrame(p, partial);
     if (frame == null
         || frame.right() != right(p, hand)
         || (lowering.containsKey(p) && ModList.get().isLoaded("punchy") && punchyRelease)) return;
     float sign = frame.right() ? 1 : -1;
     float f = frame.weight();
-    // Vanilla applies this hand offset after the hook. Rotate around the hand,
-    // not the camera, or the blade swings above the viewport during a parry.
-    float hit = frame.impact();
-    stack.translate(
-        sign * (.56f - .34f * f + .02f * frame.drift() + .03f * hit),
-        -.52f + .29f * f + .016f * frame.breath() - .05f * hit - .04f * frame.drop(),
-        -.72f + .11f * hit);
-    stack.mulPose(Axis.ZP.rotationDegrees(sign * (67 * f + 5 * frame.impact())));
-    stack.mulPose(Axis.XP.rotationDegrees(-18 * f));
-    stack.mulPose(Axis.YP.rotationDegrees(sign * (34 * f - 4 * hit)));
-    stack.translate(-sign * .56f, .52f, .72f);
+    // Rotate at the grip before vanilla applies its hand offset. A single
+    // rotation between poses keeps the pommel low throughout the draw.
+    stack.translate(.56f * sign, -.52f, -.72f);
+    float reaction = frame.impact();
+    stack.translate(-.14142136f * sign * f, .08f * f - .034f * reaction,
+        .14142136f * f + .105f * reaction);
+    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(sign * 5 * reaction));
+    stack.mulPose(new org.joml.Quaternionf().slerp(
+        sign > 0 ? RIGHT_BLOCK : LEFT_BLOCK, f));
+    stack.translate(-.56f * sign, .52f, .72f);
+  }
+
+  private static final org.joml.Quaternionf RIGHT_BLOCK = classic(1), LEFT_BLOCK = classic(-1);
+
+  private static org.joml.Quaternionf classic(float side) {
+    float rad = net.minecraft.util.Mth.DEG_TO_RAD;
+    return new org.joml.Quaternionf().rotationXYZ(-102.25f * rad, side * 13.365f * rad, side * 78.05f * rad);
   }
 
   static Runnable pose(Player p, HumanoidModel<?> model, float partial) {
     var frame = weaponFrame(p, partial);
     Runnable restore;
     if (frame != null) {
-      restore = GuardMotion.body(p, model, frame);
+      boolean classic = !frame.dual() && !ModList.get().isLoaded("punchy");
+      restore = classic ? GuardMotion.classic(model, frame) : GuardMotion.body(p, model, frame);
     } else {
       var pose = current(p);
+      if (pose == null && lowering.containsKey(p)) pose = lowering.get(p).pose;
       if (pose == null) {
         GuardMotion.remember(p, model);
         return null;
@@ -424,10 +495,9 @@ public final class Hands {
       boolean right = right(p, pose.hand);
       var arm = right ? model.rightArm : model.leftArm;
       var saved = arm.storePose();
-      var contact = recoil.get(p);
-      float time = contact == null ? 100 : p.tickCount + partial - contact.tick;
-      if (time >= 0 && time < 5)
-        arm.xRot += .31f * (float) (Math.sin(time * .94) * Math.exp(-.52 * time));
+      float hit = shieldResponse(p, right, partial);
+      arm.xRot += .15f * hit;
+      arm.z += 1.14f * hit;
       var sleeve =
           model instanceof PlayerModel<?> pm ? (right ? pm.rightSleeve : pm.leftSleeve) : null;
       var old = sleeve == null ? null : sleeve.storePose();

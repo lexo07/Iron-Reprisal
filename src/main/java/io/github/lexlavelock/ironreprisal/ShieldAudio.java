@@ -1,24 +1,25 @@
 package io.github.lexlavelock.ironreprisal;
 
+import io.github.lexlavelock.ironreprisal.Impact.Voice;
 import io.github.lexlavelock.ironreprisal.ShieldProfiles.Material;
-import net.minecraft.sounds.*;
+import net.minecraft.sounds.SoundEvent;
 
 public final class ShieldAudio {
-  public static SoundEvent hit(Material m, int n) {
+  public static SoundEvent hit(Material m) {
     return switch (m) {
-      case WOOD -> SoundEvents.SHIELD_BLOCK;
-      case STONE -> SoundEvents.DEEPSLATE_BREAK;
-      case MAGIC -> SoundEvents.AMETHYST_BLOCK_BREAK;
-      case METAL -> Impact.Voice.METAL.event();
+      case WOOD -> Voice.WOOD.event();
+      case STONE -> Voice.STONE.event();
+      case MAGIC -> Voice.MAGIC.event();
+      case METAL -> Voice.METAL.event();
     };
   }
 
   public static SoundEvent windup(Material m) {
     return switch (m) {
-      case WOOD -> SoundEvents.ARMOR_EQUIP_LEATHER.value();
-      case STONE -> SoundEvents.ARMOR_EQUIP_CHAIN.value();
-      case MAGIC -> SoundEvents.AMETHYST_BLOCK_HIT;
-      case METAL -> SoundEvents.ARMOR_EQUIP_IRON.value();
+      case WOOD -> Voice.RAISE_WOOD.event();
+      case STONE -> Voice.RAISE_STONE.event();
+      case MAGIC -> Voice.RAISE_MAGIC.event();
+      case METAL -> Voice.RAISE_METAL.event();
     };
   }
 }

@@ -31,6 +31,13 @@ public final class GuardBlend {
     boolean ownsArm = pose.getActiveArm() == null
         || left == (pose.getActiveArm() == HumanoidArm.LEFT);
     boolean affects = (guard || bash) && ownsArm;
+    // Lift the vanilla shield at the wrist. A Spartan shield already sits
+    // higher on the arm. Keep the offset in the last grip for a bash handoff.
+    if (ownsArm && name != null && (name.startsWith("use_shield") || bash)) {
+      float lift = bash ? BashClient.shieldLift(player, !left, partial)
+          : Hands.shieldLift(player, !left, partial);
+      world.m31(world.m31() - 3.25f * lift);
+    }
     (left ? LEFT : RIGHT).update(player.getId(), player.tickCount + (double) partial,
         affects ? name : "", affects && guard && !Hands.raised(), bash,
         affects && guard && left != (player.getMainArm() == HumanoidArm.LEFT)
@@ -56,7 +63,8 @@ public final class GuardBlend {
       if (holstering) duration = 3;
       else if (bash) duration = 1.25f;
       else if (next.isEmpty()) duration = 1.8f;
-      else duration = release ? 4.2f : 3.2f;
+      else if (release) duration = support ? 4.2f : 1.8f;
+      else duration = entering || lowering ? 2.8f : 1.5f;
     }
     if (support && release) world.set(stowed);
     if (duration > 0 && time < start + duration) {
