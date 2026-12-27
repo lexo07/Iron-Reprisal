@@ -14,118 +14,119 @@
   <a href="#playing-with-other-mods">Optional mods</a>
 </p>
 
-**Right-click just before a hit lands** to parry it. If you see stars above the attacker, you have time to strike back.
+**Raise your guard just before a hit lands.** Get the timing right and you’ll send the attacker stumbling back. When you see stars, it’s your turn to swing.
 
-<p align="center"><img src="docs/perfect-parry-side.gif" width="576" alt="A vindicator swings an axe. The player catches it on a shield and the vindicator staggers back under three gold stars."></p>
+<p align="center"><img src="docs/perfect-parry-side.gif" width="608" alt="A tower shield catches an axe swing. The vindicator staggers back with stars circling its head."></p>
 
-<p align="center"><a href="https://github.com/lexo07/Iron-Reprisal/releases/download/v1.0.3/iron-reprisal-1.0.3.mp4"><strong>Watch the 30-second combat demo</strong></a> · Silent MP4 · 16.5 MB</p>
+<p align="center"><a href="https://github.com/lexo07/Iron-Reprisal/releases/download/v1.0.4/iron-reprisal-1.0.4.mp4"><strong>Watch the combat demo</strong></a> &nbsp;·&nbsp; 59 seconds &nbsp;·&nbsp; Silent MP4 &nbsp;·&nbsp; 13.7 MB</p>
 
 ## Block or parry
 
-Face the attacker and hold **right-click**. You’ll raise your shield if you have one in your offhand. Leave that hand free to guard with your weapon.
+Face the attacker and hold **right-click**. If you have a shield in your offhand, it takes the hit. Leave your offhand empty to guard with your weapon.
 
-| When the hit lands | Result |
+| Time from raising your guard to impact | What happens |
 | --- | --- |
-| **0–199 ms** after raising your guard | **Perfect parry.** Stun the attacker and return half the melee damage, up to 25 damage. |
+| **0–199 ms** | **Perfect parry.** Stun the attacker and return half the melee damage, up to 25 damage. |
 | **200–349 ms** | **Parry.** Stop the hit and push the attacker back. |
-| **350 ms or later** | **Block.** A weapon stops 60% of the damage. A shield stops the full hit. |
+| **350 ms or more** | **Block.** A shield stops the whole hit. A weapon stops 60% of the damage. |
 
-A perfect parry stuns for **750 ms** with a weapon or **1,500 ms** with a shield. The shield can also stun enemies up to five blocks in front of you. Some mobs resist stuns.
-
-| Sword parry | Shield parry |
+| Sword · 750 ms stun | Shield · 1,500 ms stun |
 | :---: | :---: |
-| ![A sword catches an axe just before it hits.](docs/parry.gif) | ![A shield knocks the attacker back and stuns it.](docs/perfect-parry.gif) |
+| ![A sword pushes an axe away on a perfect parry.](docs/parry.gif) | ![A tower shield sends the attacker backward.](docs/perfect-parry.gif) |
+
+A perfect shield parry can also stun enemies up to five blocks in front of you. Some mobs resist stuns.
+
+**Three blocks break your guard.** The third still protects you. Parries leave all your remaining blocks intact. With a shield equipped, the little shields above the crosshair show how many blocks you have left.
 
 <details>
-<summary><strong>See the sword parry from the side</strong></summary>
+<summary><strong>Stamina, missed parries and recovery</strong></summary>
 
-![The weapon hand drops as the vindicator staggers.](docs/parry-side.gif)
+- Blocking a hit costs **20%** of your stamina. Holding your guard past the parry window costs another **5% per second**. If your stamina runs out, your guard breaks early.
+- Lower your guard to recover one block every **2 seconds**. A break adds a **750 ms** delay before recovery starts. Press guard again once a block returns.
+- If the parry window closes without a hit, you spend 10 stamina. You can keep blocking. Wait 500 ms before trying another parry.
+- A parry protects you from follow-up hits for 250 ms. Extra hits don’t extend that window.
 
 </details>
 
 <details>
-<summary><strong>Arrows, falls and missed parries</strong></summary>
+<summary><strong>Parrying arrows and falls</strong></summary>
 
-- **Arrows** fly back where you aim. Keep the skeleton in your sights as you parry.
-- To **parry a fall**, look down at least 45° and time a perfect parry just before landing.
-- **Follow-up hits** are covered for 250 ms after a parry. Extra hits don’t extend that window.
-- **If nothing hits you** during the parry window, you spend 10 stamina. You can still block. Wait 500 ms after the window closes before trying another parry.
+- Aim at the skeleton and parry as the arrow arrives. It flies back where you’re looking.
+- To parry a fall, look down at least 45° and land a perfect parry just before you touch the ground.
 
 </details>
 
-### Guard breaks
+## Two-handed weapons
 
-Your guard breaks after **three blocks**. The third still protects you. Parries don’t count. With a shield equipped, the icons above your crosshair show how many blocks you have left.
+With **Hackers & Slashers**, keep your offhand empty and raise your greatsword. Watch both hands give a little as the axe hits, then settle back on the grip.
 
-<details>
-<summary><strong>Stamina and recovery</strong></summary>
-
-- Each block costs **20%** of your stamina. Holding your guard past the parry window costs another **5% per second**. Running out breaks your guard early.
-- Lower your guard to recover one block every **2 seconds**. A break adds a **750 ms** delay before recovery starts. Press guard again when a block returns.
-
-</details>
-
-### Two-handed weapons
-
-With **Hackers & Slashers**, brace your greatsword in both hands to block. Watch the hilt move back as the axe hits.
-
-| First person | Third person |
+| Greatsword · first person | Greatsword · third person |
 | :---: | :---: |
-| ![Bracing a greatsword across the body to block an axe.](docs/weapon.gif) | ![Both arms take the impact of a hit on the greatsword.](docs/weapon-side.gif) |
+| ![Both hands brace the greatsword to block.](docs/weapon.gif) | ![The greatsword moves back on impact and returns to the ready position.](docs/weapon-side.gif) |
 
-[Set up the Spartan Weaponry greatsword shown here](DEVELOPMENT.md#two-handed-weapons)
+<details>
+<summary><strong>Compare a one-handed parry with a two-handed parry</strong></summary>
+
+| Iron sword | Battle hammer |
+| :---: | :---: |
+| ![A sword parries an incoming axe.](docs/parry-side.gif) | ![A battle hammer pushes an attacker back.](docs/hammer.gif) |
+
+[Set up two-handed weapons in your modpack](DEVELOPMENT.md#two-handed-weapons)
+
+</details>
 
 ## Shield bash
 
-**Left-click while blocking with a shield** to step forward and knock an enemy back. Light shields hit sooner. Tower shields hit harder and push enemies farther.
+**Left-click while holding up a shield** to step forward and knock an enemy back. A light shield hits sooner. A tower shield hits harder and sends enemies farther.
 
-| First person | Third person |
-| :---: | :---: |
-| ![Lunging forward from behind a raised shield.](docs/bash.gif) | ![The shield pushes a vindicator out of reach.](docs/bash-side.gif) |
+| Iron Plated Shield | Minecraft shield | Iron Tower Shield |
+| :---: | :---: | :---: |
+| ![A quick bash with a light shield.](docs/light.gif) | ![A standard shield bash against a vindicator.](docs/bash-side.gif) | ![A heavy bash with a tower shield.](docs/tower.gif) |
+| 200 ms to hit | 300 ms to hit | 350 ms to hit |
+| 2 damage | 3 damage | 4 damage |
+| 1,800 ms cooldown | 2,500 ms cooldown | 3,500 ms cooldown |
+
+Cooldowns start as you begin the bash. All timings on this page use the default settings at 20 server ticks per second.
 
 <details>
-<summary><strong>Damage and cooldown by shield type</strong></summary>
+<summary><strong>See a first-person shield bash</strong></summary>
 
-| Shield | Time to hit | Base damage | Cooldown |
-| --- | ---: | ---: | ---: |
-| Light | 200 ms | 2 | 1,800 ms |
-| Standard, including Minecraft’s shield | 300 ms | 3 | 2,500 ms |
-| Tower | 350 ms | 4 | 3,500 ms |
-
-Cooldowns start when you begin the bash.
+![The player raises a shield, steps in and knocks the vindicator away.](docs/bash.gif)
 
 </details>
 
-*All timings use the default settings at 20 server ticks per second.*
+## Read the crosshair
 
-## Aiming
+The side lines show how wide your swing is. They fill back in as your weapon recovers. Four marks appear when an enemy is close enough to hit. The crosshair flashes red on a hit and stays red longer on a kill.
 
-The lines beside the crosshair show your swing width and fill as your weapon recovers. Four marks appear when a target is in reach. The crosshair flashes red on a hit and stays red longer on a kill.
+<p align="center"><img src="docs/reach.gif" width="544" alt="The same target seen through the crosshair while switching from a dagger to a sword and a greatsword."></p>
 
-**Draw a bow or load a crossbow** to see where the arrow should land. Allow for arrow spread and moving targets.
+Draw a bow or load a crossbow to see where the arrow should land. The guide follows your aim. Allow for arrow spread and moving targets.
 
-<p align="center"><img src="docs/shot-guide.gif" width="512" alt="The end of the arrow path rises to meet the target as the bow reaches full draw."></p>
+| Bow | Crossbow |
+| :---: | :---: |
+| ![The guide rises as the bow reaches full draw.](docs/shot-guide.gif) | ![A loaded crossbow lines up a shot.](docs/crossbow.gif) |
 
-[Adjust the crosshair, shot guide, camera movement or stun effects](DEVELOPMENT.md#client-settings)
+[Change the crosshair, shot guide, camera movement or stun effects](DEVELOPMENT.md#client-settings)
 
 ## Installation and controls
 
-Install the [NeoForge 1.21.1 JAR](https://github.com/lexo07/Iron-Reprisal/releases/latest) in your `mods` folder. In multiplayer, the server and every player need the same version. **All the mods below are optional.**
+Install the [NeoForge 1.21.1 JAR](https://github.com/lexo07/Iron-Reprisal/releases/latest) in your `mods` folder. In multiplayer, the server and every player need the same version. All the mods below are optional.
 
-If your weapon already uses right-click for an ability, press **Mouse 5** to guard. Change the controls under **Options → Controls → Key Binds → Iron Reprisal**.
+If your weapon already uses right-click for an ability, hold **Mouse 5** to guard. To change it, open **Options → Controls → Key Binds → Iron Reprisal → Guard Only**.
 
 ## Playing with other mods
 
 ### Recommended
 
 - **[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy)** - animates your hands as you block, parry and bash. Without Punchy, swords use the classic Minecraft blocking pose.
-- **Hackers & Slashers** - adds two-handed weapon styles. The crosshair follows your combo and charge in beta 3 and the HnScript version of beta 4.
+- **Hackers & Slashers** - gives weapons their fighting styles. The crosshair follows your combo and charge in beta 3 and beta 4.
 - **ParCool** - lets movement, guarding and bashes share a stamina bar.
 
 ### Compatibility
 
-- **Spartan Shields Unofficial** - uses the same bash controls as a Minecraft shield. Payback and Firebrand work with bashes.
-- **Spartan Weaponry Unofficial** - weapons assigned a two-handed style in Hackers & Slashers use the matching grip.
+- **Spartan Shields Unofficial** - adds the light and tower shields in the demo. Payback and Firebrand work with bashes.
+- **Spartan Weaponry Unofficial** - adds the greatsword and battle hammer in the demo. [Set up their two-handed grips](DEVELOPMENT.md#two-handed-weapons) with Hackers & Slashers.
 - **EMF Compat Core** - keeps guard poses in sync with custom player models.
 - **Fresh Animations and Entity Model Features** - supported mobs keep their custom models when they stagger.
 - **HnS Integration** - a glint on the attacker’s hand warns you about an incoming swing.

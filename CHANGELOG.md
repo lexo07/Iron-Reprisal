@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4)
+
+### Changes
+
+- Greatswords and other two-handed weapons keep the same grip as you raise and lower your guard. With Punchy installed, both hands take the hit together.
+- Two-handed battleaxes, maces and glaives now use a two-handed ready stance with Punchy and Hackers & Slashers beta 4.
+
+### Fixes
+
+- Fixed weapons snapping sideways when you lowered your guard while walking backward.
+- Fixed a second jolt on impact in first person.
+- Fixed shields dropping between hits when you held the separate guard key.
+
 ## [1.0.3](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.3)
 
 ### Features

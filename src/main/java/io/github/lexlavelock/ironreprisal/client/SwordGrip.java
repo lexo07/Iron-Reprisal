@@ -14,7 +14,8 @@ import punchy.client.animation.PunchyAnimationManager;
 /** Solve both wrists from one point on the hilt, before Punchy places the item. */
 public final class SwordGrip {
   private static int owner, prepared;
-  private static Item selectedSword, outgoingSword;
+  private static Item selectedWeapon, outgoingWeapon;
+  private static TwoHandGuard.Grip selectedGrip, outgoingGrip;
   private static double last = -100, drawn, lowering;
   private static boolean puttingAway;
   private static float initialDrop;
@@ -24,14 +25,14 @@ public final class SwordGrip {
 
   static void install() {
     // A slot update can arrive between the equip tick and the next rendered frame.
-    // Only show the incoming sword after the lower/raise handoff has committed it.
+    // Only show the incoming weapon after the lower/raise handoff has committed it.
     PunchyApi.heldItemLook("iron_reprisal", (subject, left, shown) -> {
       if (!(subject instanceof LocalPlayer p) || !(shown instanceof ItemStack item)
           || item.isEmpty() || left != (p.getMainArm() == HumanoidArm.LEFT)
           || !p.getOffhandItem().isEmpty() || !item.is(p.getMainHandItem().getItem())) return null;
       DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
       if (slots == null || !slots.iron$ready() || slots.iron$main().is(item.getItem())) return null;
-      return item.getItem() == selectedSword ? PunchyApi.NO_STACK : null;
+      return item.getItem() == selectedWeapon ? PunchyApi.NO_STACK : null;
     });
     PunchyApi.offArmVisibility("iron_reprisal",
         p -> p instanceof LocalPlayer player && active(player) ? Boolean.TRUE : null);
@@ -40,32 +41,35 @@ public final class SwordGrip {
   // Punchy can still be lowering the previous slot while drawing the newly selected one.
   // Resolve both on the client tick. Visibility queries only compare the displayed item.
   static void prepare(LocalPlayer p) {
-    selectedSword = outgoingSword = null;
+    selectedWeapon = outgoingWeapon = null;
     if (p == null) {
       last = -100;
       return;
     }
     prepared = p.getId();
     ItemStack selected = p.getMainHandItem();
-    if (p.getOffhandItem().isEmpty() && TwoHandGuard.sword(selected))
-      selectedSword = selected.getItem();
+    if (p.getOffhandItem().isEmpty()) {
+      selectedGrip = TwoHandGuard.carried(selected);
+      if (selectedGrip != TwoHandGuard.Grip.SINGLE) selectedWeapon = selected.getItem();
+    }
     DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
     if (slots == null || !slots.iron$ready() || !slots.iron$off().isEmpty()) return;
     ItemStack shown = slots.iron$main();
     if (shown.getItem() != selected.getItem() || !p.getOffhandItem().isEmpty()) {
-      if (TwoHandGuard.sword(shown)) outgoingSword = shown.getItem();
+      outgoingGrip = TwoHandGuard.carried(shown);
+      if (outgoingGrip != TwoHandGuard.Grip.SINGLE) outgoingWeapon = shown.getItem();
     }
   }
 
   static boolean active(LocalPlayer p) {
-    if ((selectedSword == null && outgoingSword == null) || p.getId() != prepared
+    if ((selectedWeapon == null && outgoingWeapon == null) || p.getId() != prepared
         || !p.isAlive() || p.isSpectator() || p.isSleeping() || p.isSwimming()
         || p.isFallFlying() || p.isUsingItem()) return false;
     DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
     boolean ready = slots != null && slots.iron$ready();
     if (!(ready ? slots.iron$off() : p.getOffhandItem()).isEmpty()) return false;
     Item item = (ready ? slots.iron$main() : p.getMainHandItem()).getItem();
-    return item == selectedSword || item == outgoingSword;
+    return item == selectedWeapon || item == outgoingWeapon;
   }
 
   private static float ease(float f) {
@@ -98,7 +102,7 @@ public final class SwordGrip {
     String name = clip == null || clip.getName() == null ? "" : clip.getName();
     boolean out = name.contains("hand_out");
     boolean draw = name.contains("hand_in");
-    boolean block = name.startsWith("iron_reprisal_guard_cross_");
+    boolean block = name.startsWith("iron_reprisal_guard_");
     // Yield authored attacks, interactions and traversal to their own tracks.
     if (!draw && !out && !block && pose.isPlaying()) return false;
     double now = p.tickCount + (double) partial;
@@ -118,6 +122,11 @@ public final class SwordGrip {
       // Use the same guard stroke as the world model, including its release.
       // A camera change, a short tap or a delayed clip never restarts it.
       var frame = Hands.weaponFrame(p, partial);
+      DrawSlots slots = (DrawSlots) DrawSlots.iron$machine();
+      boolean outgoing = outgoingWeapon != null && slots != null && slots.iron$ready()
+          && slots.iron$main().is(outgoingWeapon);
+      TwoHandGuard.Grip grip = outgoing ? outgoingGrip : selectedGrip;
+      if (outgoing) frame = null;
       float guard = frame == null ? 0 : frame.weight();
       float raise = (float) (now - drawn);
       float exit = out ? ease((float) (now - lowering) / 3.1f) : 0;
@@ -142,16 +151,45 @@ public final class SwordGrip {
 
       float x = -6.4f + 2.95f * guard - 2.1f * down + .86f * caught - .8f * drive
           + .42f * stop + .12f * sway + .38f * bob - .58f * impact;
-      float y = 9.14f - 2.18f * guard + 10.5f * down - .86f * caught + 1.08f * drive
+      float y = 9.14f - 1.43f * guard + 10.5f * down - .86f * caught + 1.08f * drive
           - .59f * stop + .12f * sway + .28f * bob * bob + 1.25f * impact;
-      float z = -18.9f - 2.2f * guard + 7.2f * down - .9f * caught + 1.1f * drive
+      float z = -18.9f - .7f * guard + 7.2f * down - .9f * caught + 1.1f * drive
           - .68f * stop + .23f * bob + 2.35f * impact;
-      float roll = 3 + 40 * guard - 69 * (1 - ease((raise - 1.7f) / 7.6f))
+      float roll = 3 + 37 * guard - 69 * (1 - ease((raise - 1.7f) / 7.6f))
           - 58 * exit + 8 * caught - 9 * drive + 5 * stop + 1.1f * sway + 7 * twist;
+      // A heavy head stays outside the sight line. A long haft needs more depth.
+      // Carry the same contact through guard, recoil and release on every profile.
+      float pitch = -98 - 17 * guard;
+      float yaw = -13 + 4 * guard;
+      switch (grip) {
+        case HIGH -> {
+          x -= 1.5f - .56f * guard;
+          y += .44f - .65f * guard;
+          z -= 1.05f * (1 - guard);
+          roll += 5 - 3 * guard;
+          yaw += 3 + 2 * guard;
+          pitch += 1;
+        }
+        case SHAFT -> {
+          x -= .88f;
+          y += .95f;
+          z -= 1.4f - 1.1f * guard;
+          roll += 3 - 2 * guard;
+          pitch += 3 * (1 - guard);
+        }
+        case BRACE -> {
+          x -= 1.05f;
+          y += .7f;
+          z -= 1.05f * (1 - guard);
+          roll += 5 - 3 * guard;
+          pitch += 2;
+        }
+        default -> {}
+      }
       wrist(main, sign * x - 1.04f * lean, y + 1.12f * dip, z + .31f * dip,
-          -98 - 10 * guard + 41 * down + 4 * twist - 4 * caught - 4 * dip,
-          sign * (-13 - 17 * guard - 7 * drive) + 2 * lean, sign * roll + 4.2f * lean);
-      // Pin the inside of the support palm to a point inside the sword fist.
+          pitch + 41 * down + 4 * twist - 4 * caught - 4 * dip,
+          sign * (yaw - 7 * drive) + 2 * lean, sign * roll + 4.2f * lean);
+      // Pin the inside of the support palm to a point inside the leading fist.
       // Both contacts are in arm-local pixels so the overlap survives wrist roll.
       main.transformPosition(sign * .30f, 8.31f, .57f + .24f * guard, palm);
       support.translation(palm.x + sign * (14.5f * reach + .88f - .90f * guard),

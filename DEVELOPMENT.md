@@ -81,9 +81,13 @@ See [Rules.java](src/main/java/io/github/lexlavelock/ironreprisal/Rules.java) fo
 
 ## Two-handed weapons
 
-Iron Reprisal uses the grip that Hackers & Slashers assigns to the equipped item. Test with an empty offhand. If another pack already assigns a fighting style, check that style before adding a tag.
+The demo uses **Spartan Weaponry Unofficial**, **Punchy** and **Hackers & Slashers beta 4** with custom weapon assignments. Iron Reprisal reads the fighting style and handedness from Hackers & Slashers. Keep your offhand empty.
 
-The greatsword clips use **Hackers & Slashers 2.0 beta 3** and **Spartan Weaponry Unofficial**. To try the same iron greatsword in an existing 1.21.1 data pack, add this file at `data/hackersandslashers/tags/item/greatsword.json`.
+With Punchy and beta 4, two-handed weapons that use the mace, battleaxe or glaive idle also use a two-handed grip at rest. Their attack animations still come from Hackers & Slashers.
+
+**Beta 4** uses HnScript. Check the item's existing combat definition before adding a new one. The definition needs to match the item or its tag and assign a two-handed style.
+
+**Beta 3** uses item tags. To try the same iron greatsword in an existing 1.21.1 data pack, add this file at `data/hackersandslashers/tags/item/greatsword.json`.
 
 ```json
 {
@@ -92,7 +96,7 @@ The greatsword clips use **Hackers & Slashers 2.0 beta 3** and **Spartan Weaponr
 }
 ```
 
-Reload the data pack with `/reload`. Equip the greatsword, clear your offhand and hold **Guard Only**. This assigns HnS’s greatsword moves to the item as well as its grip. Use beta 4’s HnScript combat item definitions for beta 4.
+Reload the data pack with `/reload`. Equip the greatsword, clear your offhand and hold **Guard Only**. This assigns HnS’s greatsword moves to the item as well as its grip.
 
 The attack animations come from Hackers & Slashers. During a block, Iron Reprisal moves the hands together. If HnS draws the player model in first person, Iron Reprisal adjusts the hilt for that camera. This leaves the weapon angle in third person alone.
 

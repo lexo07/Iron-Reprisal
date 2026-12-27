@@ -8,7 +8,7 @@ import net.neoforged.fml.ModList;
 
 /** Drives both Punchy arm tracks and their third-person counterparts from a single grip choice. */
 public final class TwoHandGuard {
-  private enum Grip {
+  enum Grip {
     SINGLE,
     CROSS,
     HIGH,
@@ -50,7 +50,7 @@ public final class TwoHandGuard {
     }
   }
 
-  private static Grip grip(LivingEntity e, InteractionHand hand) {
+  static Grip grip(LivingEntity e, InteractionHand hand) {
     if (hand != InteractionHand.MAIN_HAND
         || !e.getOffhandItem().isEmpty()
         || e.getMainHandItem().isEmpty()
@@ -59,8 +59,9 @@ public final class TwoHandGuard {
     return item == equipped ? selected : Native.grip(item);
   }
 
-  static boolean sword(ItemStack item) {
-    return HNS && !item.isEmpty() && (item == equipped ? selected : Native.grip(item)) == Grip.CROSS;
+  static Grip carried(ItemStack item) {
+    if (!HNS || item.isEmpty()) return Grip.SINGLE;
+    return item == equipped ? selected : Native.grip(item);
   }
 
   public static String profile(LivingEntity entity, InteractionHand hand) {

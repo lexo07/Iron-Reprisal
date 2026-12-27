@@ -40,6 +40,9 @@ public abstract class BashPoseMixin {
       CallbackInfo ci) {
     if (e instanceof Player p && getModel() instanceof HumanoidModel<?> m && iron$restore == null) {
       iron$restore = BashClient.pose(p, m, partial);
+      // Snapshot the visible arm here. The held-item layer may replace it with
+      // an animated item bone after the player model has already been drawn.
+      io.github.lexlavelock.ironreprisal.client.HeldHandoff.arm(p, m, pose);
       if (iron$restore != null) iron$owner = e;
     } else if (e instanceof Mob mob && iron$restore == null) {
       iron$restore = StaggerPose.pose(mob, getModel(), partial);

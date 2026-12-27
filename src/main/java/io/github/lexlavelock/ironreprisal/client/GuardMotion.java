@@ -22,7 +22,8 @@ final class GuardMotion {
       float drift,
       float impact,
       float twist,
-      float drop) {
+      float drop,
+      float released) {
     boolean dual() {
       return !style.equals("single");
     }
@@ -63,7 +64,8 @@ final class GuardMotion {
         drift,
         hit * contact,
         twist * contact,
-        pulse(out, .43f, 1f) * weight);
+        pulse(out, .43f, 1f) * weight,
+        released);
   }
 
   // Roll the wrist independently of the reach vector. Inverse roll first so that changing
@@ -82,12 +84,13 @@ final class GuardMotion {
   // axis follows the forearm. The hilt runs along -Z at the wrist, pitched
   // out toward the attacker. Let the palms overlap on short handles.
   private static void support(ModelPart arm, ModelPart off, Frame m, float side) {
-    boolean sword = m.style.equals("cross");
-    float spacing = sword ? 1.15f : m.style.equals("shaft") ? 4.9f : 3.55f;
+    // A fist is four pixels across. Even on a long haft the two palms
+    // close around the same section of the handle throughout the lift.
+    float spacing = m.style.equals("shaft") ? 1.35f : .85f;
     float angle = brace(m);
-    float x = -side;
-    float y = 8.65f + spacing * Mth.sin(angle);
-    float z = -.3f - spacing * Mth.cos(angle);
+    float x = -.34f * side;
+    float y = 9.35f - spacing * Mth.sin(angle);
+    float z = -.2f + spacing * Mth.cos(angle);
     float c = Mth.cos(arm.xRot), s = Mth.sin(arm.xRot);
     float v = y * c - z * s, d = y * s + z * c;
     c = Mth.cos(arm.yRot);
@@ -96,15 +99,13 @@ final class GuardMotion {
     z = d * c - x * s;
     c = Mth.cos(arm.zRot);
     s = Mth.sin(arm.zRot);
-    // The off fist is one pixel outward from the arm pivot. Bring its
-    // inside face to the haft. Bend the reach under the pommel on swords.
-    aim(off, m.weight, arm.x + u * c - v * s - .48f * side,
-        arm.y + u * s + v * c + (sword ? 1.4f : .22f), arm.z + z + (sword ? 1.4f : .2f),
-        side * ((sword ? -.44f : -.29f) + .10f * m.arc - .08f * m.twist));
+    aim(off, m.weight, arm.x + u * c - v * s + .25f * side,
+        arm.y + u * s + v * c + .55f, arm.z + z,
+        side * (-.45f + .085f * m.arc - .08f * m.twist));
   }
 
   private static float brace(Frame m) {
-    return m.weight * (m.style.equals("cross") ? .205f : .245f) - .075f * m.twist;
+    return m.weight * (m.style.equals("cross") ? .365f : .41f) - .065f * m.twist;
   }
 
   static void grip(Player player, com.mojang.blaze3d.vertex.PoseStack stack, float partial) {
@@ -130,7 +131,7 @@ final class GuardMotion {
   private static final class Ready {
     Item item;
     int tick;
-    float rx, ry, rz, lx, ly, lz;
+    PartPose right, left;
   }
 
   private static final WeakHashMap<Player, Ready> ready = new WeakHashMap<>();
@@ -143,12 +144,20 @@ final class GuardMotion {
     var last = ready.computeIfAbsent(p, ignored -> new Ready());
     last.item = p.getMainHandItem().getItem();
     last.tick = p.tickCount;
-    last.rx = model.rightArm.xRot;
-    last.ry = model.rightArm.yRot;
-    last.rz = model.rightArm.zRot;
-    last.lx = model.leftArm.xRot;
-    last.ly = model.leftArm.yRot;
-    last.lz = model.leftArm.zRot;
+    last.right = model.rightArm.storePose();
+    last.left = model.leftArm.storePose();
+  }
+
+  // The underlying stance can start walking the instant use ends. Meet the
+  // live skeleton before handing it back, including animated shoulder pivots.
+  private static void rest(ModelPart arm, PartPose source, float mix, float lift) {
+    if (mix >= 1) return;
+    arm.setPos(
+        Mth.lerp(mix, Mth.lerp(lift, source.x, Math.copySign(5, source.x)), arm.x),
+        Mth.lerp(mix, Mth.lerp(lift, source.y, 2), arm.y),
+        Mth.lerp(mix, Mth.lerp(lift, source.z, 0), arm.z));
+    arm.setRotation(Mth.lerp(mix, source.xRot, arm.xRot),
+        Mth.lerp(mix, source.yRot, arm.yRot), Mth.lerp(mix, source.zRot, arm.zRot));
   }
 
   // Blend the local pose from HumanoidModel.poseBlockingArm. Invert the
@@ -207,8 +216,9 @@ final class GuardMotion {
         && last.item == p.getMainHandItem().getItem()
         && p.tickCount - last.tick < 3) {
       last.tick = p.tickCount;
-      model.rightArm.setRotation(last.rx, last.ry, last.rz);
-      model.leftArm.setRotation(last.lx, last.ly, last.lz);
+      float meet = ease(m.released / GuardTravel.lowering(m.style));
+      rest(model.rightArm, last.right, meet, m.weight);
+      rest(model.leftArm, last.left, meet, m.weight);
     }
     float side = m.right ? 1 : -1, f = m.weight;
     float hit = m.impact, twist = m.twist, arc = m.arc, follow = m.settle;
@@ -219,7 +229,7 @@ final class GuardMotion {
                 - .04f * follow
                 + .09f * twist
                 + .018f * m.drift);
-    if (m.dual()) turn += side * (-.095f * arc + .055f * follow);
+    if (m.dual()) turn += side * (.04f * arc + .04f * follow);
     // Keep the player's existing stance. Only the shoulders and wrists take the hit.
     body.yRot += turn;
     arm.z += 1.18f * hit + side * 5 * Mth.sin(turn);
@@ -231,23 +241,23 @@ final class GuardMotion {
     float pitch = Mth.clamp(look * .105f, -4, 4);
     float y =
         switch (m.style) {
-          case "high" -> 1.65f;
-          case "shaft" -> 4.1f;
+          case "high" -> 4.7f;
+          case "shaft" -> 5.65f;
           case "single" -> 3.6f;
-          case "cross" -> 4.15f;
-          default -> 3.1f;
+          case "cross" -> 4.95f;
+          default -> 5.15f;
         };
     float roll =
         switch (m.style) {
           case "single" -> 1.37f;
-          case "shaft" -> 1.26f;
-          case "high" -> 1.24f;
-          case "brace" -> 1.23f;
-          default -> 1.04f;
+          case "shaft" -> .79f;
+          case "high" -> .75f;
+          case "brace" -> .79f;
+          default -> .72f;
         };
     y += pitch + 1.45f * arc - .72f * follow - .33f * m.breath + 1.22f * hit + 1.7f * m.drop;
-    float x = (m.dual() ? -1.72f : -.52f) - 2.15f * arc + .23f * m.drift - .52f * hit;
-    if (m.dual()) y += .95f * arc - .45f * follow;
+    float x = (m.dual() ? -1.05f : -.52f) - (m.dual() ? 1.05f : 2.15f) * arc + .23f * m.drift - .52f * hit;
+    if (m.dual()) y += .18f * arc - .20f * follow;
     float z = -9.1f + 1.75f * hit;
     roll += .075f * follow - .27f * arc + .029f * m.breath + .142f * twist;
     if (m.style.equals("cross") && TwoHandGuard.firstPersonModel(p)) {
@@ -265,6 +275,12 @@ final class GuardMotion {
     aim(arm, f, side * x, y, z, side * roll);
     if (m.dual()) {
       support(arm, support, m, side);
+      // ModelPart pivots sit a pixel inside the palms. Close the shoulders
+      // after aiming so the hands wrap the same grip on a rigid player rig.
+      float reach = f * (m.style.equals("shaft") ? .65f : .86f);
+      arm.x += side * reach;
+      support.x -= side * reach;
+      support.z -= .42f * f;
     } else {
       support.xRot += .33f * f + .21f * arc - .15f * hit;
       support.zRot += side * (.19f * f + .07f * follow);
