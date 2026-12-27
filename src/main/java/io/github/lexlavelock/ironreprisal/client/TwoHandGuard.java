@@ -2,6 +2,7 @@ package io.github.lexlavelock.ironreprisal.client;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
@@ -27,7 +28,16 @@ public final class TwoHandGuard {
     selected = equipped.isEmpty() ? Grip.SINGLE : Native.grip(equipped);
   }
 
+  // HnS can render the player mesh in the hand pass even with Punchy installed.
+  static boolean firstPersonModel(Player player) {
+    return HNS && player instanceof net.minecraft.client.player.LocalPlayer && Native.inHandPass();
+  }
+
   private static class Native {
+    static boolean inHandPass() {
+      return com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode.isFirstPersonPass();
+    }
+
     static Grip grip(ItemStack item) {
       var moves = HnsSight.MOVES;
       if (moves == null || !moves.twoHanded(item)) return Grip.SINGLE;

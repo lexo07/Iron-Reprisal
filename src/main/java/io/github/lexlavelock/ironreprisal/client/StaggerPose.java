@@ -23,38 +23,53 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 /** Pose the mob between its normal animation and its equipment layers. */
 @EventBusSubscriber(modid = IronReprisal.ID, value = Dist.CLIENT)
 public final class StaggerPose {
-  private static final WeakHashMap<Mob, Integer> duration = new WeakHashMap<>();
-  private static final WeakHashMap<Mob, MobEffectInstance> visible = new WeakHashMap<>();
+  private static final WeakHashMap<Mob, Stun> animations = new WeakHashMap<>();
 
   private StaggerPose() {}
 
-  private static float weight(Mob mob, float partial) {
-    int left = CombatStatus.remaining(mob);
-    if (left <= 0 || !mob.isAlive() || mob.isSleeping()) return 0;
-    int total = duration.getOrDefault(mob, 0);
-    if (left > total || total == 0) {
-      total = left;
-      duration.put(mob, total);
+  private static final class Stun {
+    final MobEffectInstance effect;
+    int total, previous, tick;
+    boolean stars;
+
+    Stun(MobEffectInstance effect) {
+      this.effect = effect;
+      total = previous = effect.getDuration();
     }
-    float t = Mth.clamp(Math.min((total-left+partial+.45f)/3.8f, (left-partial)/4.8f), 0, 1);
-    return t*t*(3-2*t);
+  }
+
+  private static Stun state(Mob mob) {
+    var effect = mob.getEffect(IronReprisal.STAGGER);
+    if (effect == null || !mob.isAlive()) {
+      if (!animations.isEmpty()) animations.remove(mob);
+      return null;
+    }
+    int left = effect.getDuration();
+    var state = animations.get(mob);
+    if (state == null || state.effect != effect || mob.tickCount - state.tick > state.previous) {
+      state = new Stun(effect);
+      animations.put(mob, state);
+    } else if (left > state.previous) {
+      // An extension to the current effect should not replay the initial drop.
+      state.total += left - state.previous;
+    }
+    state.previous = left;
+    state.tick = mob.tickCount;
+    return state;
+  }
+
+  private static void lower(ModelPart part, float frame, boolean weapon, int side) {
+    float u = GuardKeys.arm(frame, weapon);
+    part.setRotation(Mth.lerp(u, part.xRot, weapon ? -.014f : -.045f),
+        (1 - u) * part.yRot, Mth.lerp(u, part.zRot, side * (weapon ? .099f : .074f)));
   }
 
   public static Runnable pose(Mob mob, EntityModel<?> model, float partial) {
-    if (!CombatStatus.stunned(mob)) {
-      if (!duration.isEmpty()) duration.remove(mob);
-      if (!visible.isEmpty()) visible.remove(mob);
-      return null;
-    }
-    if (!SightOptions.dazedPose.get()) return null;
-    float w = weight(mob, partial);
-    if (w <= 0) return null;
-    float age = duration.get(mob) - CombatStatus.remaining(mob) + partial;
-    // Let the blow settle. One slow head drift through the stun, with
-    // no rocking at the ankles or second impact halfway through.
-    float phase = age * .105f;
-    float drift = Mth.sin(phase - .85f);
-    float slump = .30f + .04f * Mth.sin(phase + .25f);
+    if (!SightOptions.dazedPose.get() || mob.isSleeping()) return null;
+    var stun = state(mob);
+    if (stun == null) return null;
+    float frame = GuardKeys.staggerFrame(stun.total, stun.previous - partial);
+    if (frame <= 0 || frame >= 45) return null;
     ModelPart head = null, hat = null, right = null, left = null;
     if (model instanceof HumanoidModel<?> human) {
       head = human.head;
@@ -78,15 +93,16 @@ public final class StaggerPose {
     PartPose[] saved = new PartPose[parts.length];
     for (int i = 0; i < parts.length; i++)
       if (parts[i] != null) saved[i] = parts[i].storePose();
-    head.xRot = Mth.lerp(w, head.xRot, slump);
-    head.yRot = Mth.lerp(.8f*w, head.yRot, drift * .079f);
-    head.zRot = Mth.lerp(w, head.zRot, .069f + .032f * drift);
-    if (hat != null) { hat.xRot = head.xRot; hat.yRot = head.yRot; hat.zRot = head.zRot; }
+    float nod = GuardKeys.head(frame);
+    boolean mainRight = mob.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+    float side = mainRight ? 1 : -1;
+    head.xRot = Mth.lerp(nod, head.xRot, .371f);
+    head.yRot = head.yRot * (1 - nod) + side * .052f * GuardKeys.turn(frame);
+    head.zRot = head.zRot * (1 - nod) + side * .091f * GuardKeys.tilt(frame);
+    if (hat != null) hat.setRotation(head.xRot, head.yRot, head.zRot);
     if (right != null) {
-      right.setRotation(Mth.lerp(w, right.xRot, -.105f), Mth.lerp(w, right.yRot, 0),
-          Mth.lerp(w, right.zRot, .067f));
-      left.setRotation(Mth.lerp(w, left.xRot, -.105f), Mth.lerp(w, left.yRot, 0),
-          Mth.lerp(w, left.zRot, -.067f));
+      lower(right, frame, mainRight, 1);
+      lower(left, frame, !mainRight, -1);
     }
     return () -> {
       for (int i=0; i<parts.length; i++) if (saved[i] != null) parts[i].loadPose(saved[i]);
@@ -100,30 +116,30 @@ public final class StaggerPose {
         || mob.isInvisible() || !CombatStatus.stunned(mob)) return;
     var game = Minecraft.getInstance();
     if (game.level == null || game.level != mob.level()) return;
-    var effect = mob.getEffect(IronReprisal.STAGGER);
-    if (effect == null || visible.get(mob) == effect) return;
-    visible.put(mob, effect);
-    for (int i = 0; i < 3; i++) game.particleEngine.add(new Star(game.level, mob, i));
+    var stun = state(mob);
+    if (stun == null || stun.stars) return;
+    stun.stars = true;
+    for (int i = 0; i < 3; i++) game.particleEngine.add(new Star(game.level, mob, stun, i));
   }
 
   private static final class Star extends ImpactSprite {
     private static final int[] GOLD = { 0xffffd337, 0xffffec67, 0xffffbe29 };
     private final Mob actor;
     private final int index;
-    private final MobEffectInstance effect;
+    private final Stun stun;
 
-    Star(ClientLevel level, Mob actor, int index) {
+    Star(ClientLevel level, Mob actor, Stun stun, int index) {
       super(level, actor.getX(), actor.getY() + actor.getBbHeight(), actor.getZ());
       this.actor = actor;
       this.index = index;
-      effect = actor.getEffect(IronReprisal.STAGGER);
+      this.stun = stun;
       setSprite(Contact.dazed());
       hasPhysics = false;
       setSize(1.8f, .65f);
     }
 
     private boolean expired() {
-      return !actor.isAlive() || actor.getEffect(IronReprisal.STAGGER) != effect;
+      return !actor.isAlive() || actor.getEffect(IronReprisal.STAGGER) != stun.effect || animations.get(actor) != stun;
     }
 
     @Override public void tick() {
@@ -137,7 +153,9 @@ public final class StaggerPose {
 
     @Override public void render(VertexConsumer out, Camera camera, float partial) {
       if (expired() || actor.isInvisible() || !SightOptions.stunStars.get()) return;
-      float w = weight(actor, partial);
+      float remaining = stun.effect.getDuration() - partial;
+      float progress = Mth.clamp(Math.min((stun.total - remaining) / 2.6f, remaining / 4), 0, 1);
+      float w = progress * progress * (3 - 2 * progress);
       if (w <= .02f) return;
       float radius = Mth.clamp(actor.getBbWidth() * .64f, .32f, .72f);
       float angle = (age + partial) * .138f + index * Mth.TWO_PI / 3;

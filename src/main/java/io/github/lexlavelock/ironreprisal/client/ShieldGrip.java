@@ -15,6 +15,8 @@ import org.joml.Vector3f;
 /** The blocking model switches off at the start of a bash. Keep its grip until recovery. */
 final class ShieldGrip {
   private static final ShieldGrip LEFT = new ShieldGrip(), RIGHT = new ShieldGrip();
+  private static final java.util.WeakHashMap<Player, ShieldGrip[]> third = new java.util.WeakHashMap<>();
+
   private final Matrix4f from = new Matrix4f(), to = new Matrix4f(), inverse = new Matrix4f();
   private final Matrix4f shown = new Matrix4f(), offset = new Matrix4f();
   private final Quaternionf a = new Quaternionf(), b = new Quaternionf();
@@ -27,6 +29,15 @@ final class ShieldGrip {
 
   static void apply(Player player, ItemStack stack, ItemDisplayContext view, PoseStack pose,
       float partial, boolean blocking, float age, boolean tower) {
+    if (view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+        || view == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) {
+      boolean left = view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+      ShieldGrip[] pair = third.computeIfAbsent(player, p -> new ShieldGrip[2]);
+      int side = left ? 0 : 1;
+      if (pair[side] == null) pair[side] = new ShieldGrip();
+      pair[side].draw(player, stack, view, left, pose, partial, blocking, -1, false);
+      return;
+    }
     boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
     (left ? LEFT : RIGHT).draw(player, stack, view, left, pose, partial, blocking, age, tower);
   }

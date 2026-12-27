@@ -100,7 +100,8 @@ final class BashPunchy {
         side * (.012f * drift + .034f * drive),
         .017f * wave - .033f * drive - .04f * give - .04f * frame.drop(),
         .010f * drift + .155f * drive - .03f * give);
-    arm.turnView(-3 * drive + wave, side * (3 * drive + drift), side * (6 * drive + 1.3f * wave));
+    float twist = frame.twist();
+    arm.turnView(-3 * twist + wave, side * (3 * twist + drift), side * (6 * twist + 1.3f * wave));
   }
 
   static long guard(String name, InteractionHand hand, boolean single, float age) {

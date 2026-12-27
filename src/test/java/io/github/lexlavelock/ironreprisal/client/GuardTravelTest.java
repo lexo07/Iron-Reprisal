@@ -21,6 +21,46 @@ public final class GuardTravelTest {
     }
     if (GuardTravel.shieldFade(0) != 1 || GuardTravel.shieldFade(3.2f) != 0)
       throw new AssertionError("Releasing a shield cut off recoil");
+    // The grip absorbs first. The wrist follows, even when the next
+    // parry arrives before the previous one has completely settled.
+    for (float parry : new float[] {0, .78f, 1}) {
+      for (int gap = 0; gap <= 12; gap++) {
+        float carried = GuardTravel.reaction(gap, parry, 0, true);
+        for (float next : new float[] {0, .78f, 1}) {
+          float previous = carried;
+          for (int step = 0; step <= 240; step++) {
+            float angle = GuardTravel.reaction(step / 20f, next, carried, true);
+            if (!Float.isFinite(angle) || Math.abs(angle) > 1 || Math.abs(angle - previous) > .1f)
+              throw new AssertionError("Wrist snapped on a second hit");
+            previous = angle;
+          }
+          if (previous != 0) throw new AssertionError("Deflection never settled");
+        }
+      }
+    }
+    if (GuardKeys.hit(2, 0, false) != 1 || GuardKeys.hit(2, 0, true) >= 1
+        || GuardKeys.hit(1, 1, false) <= 0 || GuardKeys.hit(11 / 3f, 1, false) != -1)
+      throw new AssertionError("Block and parry must give first, then separate");
+    for (int length = 1; length <= 240; length++) {
+      float previous = -1;
+      for (int i = 0; i <= 3 * length; i++) {
+        float f = GuardKeys.staggerFrame(length, length - i / 3f);
+        if (!Float.isFinite(f) || f < previous || f > 45)
+          throw new AssertionError("Stun ran backwards or outside its track");
+        if ((i == 0 || i == 3 * length)
+            && (GuardKeys.head(f) != 0 || GuardKeys.arm(f, true) != 0
+                || GuardKeys.arm(f, false) != 0 || GuardKeys.tilt(f) != 0 || GuardKeys.turn(f) != 0))
+          throw new AssertionError("Stun left a pose on the model");
+        previous = f;
+      }
+      if (length >= 15 && (GuardKeys.staggerFrame(length, length - 5) != 15
+          || GuardKeys.staggerFrame(length, 5) != 30))
+        throw new AssertionError("Longer stuns should extend the hold");
+    }
+    if (GuardKeys.arm(7, true) <= GuardKeys.arm(7, false)
+        || GuardKeys.head(38) >= GuardKeys.arm(38, true))
+      throw new AssertionError("Weapon should fall first and the head should recover first");
+
     for (String profile : new String[] {"single", "cross", "high", "shaft", "brace"}) {
       for (int tap = 0; tap <= 10; tap++) {
         float lift = profile.equals("single") ? 3.8f : 6.5f;

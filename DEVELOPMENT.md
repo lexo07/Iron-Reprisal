@@ -16,7 +16,7 @@ Start Minecraft once, then open `config/iron_reprisal-client.toml`. Each player 
 | `unarmedCrosshair` | true | Use the melee crosshair when fighting bare-handed. |
 | `crosshairShake` | true | Move the crosshair slightly on impact. Camera movement has a separate switch. |
 | `stunStars` | true | Show three gold stars above a stunned mob. |
-| `dazedPose` | true | Let stunned mobs sway and lower their heads. |
+| `dazedPose` | true | Let stunned mobs lower their arms and head. |
 | `mobAttackGlint` | true | Show the warning glint with HnS Integration. |
 | `mobWarningVolume` | 0.4 | Change the warning volume. Use 0 to mute it or 1 for full volume. |
 
@@ -34,7 +34,19 @@ Warning sounds are at least 700 ms apart at 20 ticks per second. Warnings that r
 
 To turn off camera movement, set `enabled` to `false` in `config/iron_reprisal/impact.json`.
 
-The [combat sounds](src/main/resources/IRON-REPRISAL-SOUNDS.txt) ship with the mod. To use a local sound pack, set `enabled` to `true` in `config/iron_reprisal/local-audio.json`. Set `archive` to the full path of the ZIP and `folder` to its sound directory. Missing files use the included sounds. Set `enabled` to `false` to switch back.
+Iron Reprisal includes its own [combat sounds](src/main/resources/IRON-REPRISAL-SOUNDS.txt). If you used a local sound pack before, check `config/iron_reprisal/local-audio.json`. Set `enabled` to `true` to hear it again. A value of `false` selects the included sounds.
+
+To use a local ZIP or JAR, point `archive` to the file on your computer. Set `folder` to the directory **inside** the archive that contains the Ogg files. Use forward slashes in both paths. Leave the archive outside the mods folder. Restart Minecraft and look for `Iron Reprisal loaded` in `logs/latest.log`.
+
+| Action | Filenames in the local archive |
+| --- | --- |
+| Block | `block_1.ogg` through `block_5.ogg` |
+| Parry | `parry_1.ogg` through `parry_6.ogg` |
+| Perfect parry with a weapon | `perfect_tool_1.ogg` through `perfect_tool_6.ogg` |
+| Perfect parry with a shield | `perfect_shield_1.ogg` through `perfect_shield_5.ogg` |
+| Fall parry | `fall_parry.ogg` |
+
+The game chooses from the available files for each action. Metal shield bashes also use block sounds 2 through 5. Actions with no matching files keep their included sounds. The local archive stays on your computer.
 
 ## Server settings
 
@@ -67,11 +79,28 @@ See [Rules.java](src/main/java/io/github/lexlavelock/ironreprisal/Rules.java) fo
 - Add enemies that should resist stagger to [stagger_immune](src/main/resources/data/iron_reprisal/tags/entity_type/stagger_immune.json).
 - A client mod can register an impact renderer with `Contact.setEffect`. Return `false` to use the default particles for a hit.
 
+## Two-handed weapons
+
+Iron Reprisal uses the grip that Hackers & Slashers assigns to the equipped item. Test with an empty offhand. If another pack already assigns a fighting style, check that style before adding a tag.
+
+The greatsword clips use **Hackers & Slashers 2.0 beta 3** and **Spartan Weaponry Unofficial**. To try the same iron greatsword in an existing 1.21.1 data pack, add this file at `data/hackersandslashers/tags/item/greatsword.json`.
+
+```json
+{
+  "replace": false,
+  "values": ["spartan_weaponry_unofficial:iron_greatsword"]
+}
+```
+
+Reload the data pack with `/reload`. Equip the greatsword, clear your offhand and hold **Guard Only**. This assigns HnS’s greatsword moves to the item as well as its grip. Use beta 4’s HnScript combat item definitions for beta 4.
+
+The attack animations come from Hackers & Slashers. During a block, Iron Reprisal moves the hands together. If HnS draws the player model in first person, Iron Reprisal adjusts the hilt for that camera. This leaves the weapon angle in third person alone.
+
 ## Build a JAR
 
 Use JDK 21. The included Gradle wrapper uses Gradle 8.14.3 and the build targets NeoForge 21.1.268.
 
-To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Compat Core**, **Hackers & Slashers**, **ParCool**, **Punchy**, **Spartan Shields Unofficial** and **Spartan Weaponry Unofficial** in `libs/`. These files stay out of the finished JAR. Players can use Iron Reprisal on its own.
+To compile the integrations, put the Minecraft 1.21.1 NeoForge JARs for **EMF Compat Core**, **Hackers & Slashers**, **ParCool**, **Player Animation Library**, **Punchy**, **Spartan Shields Unofficial** and **Spartan Weaponry Unofficial** in `libs/`. These files stay out of the finished JAR. Players can use Iron Reprisal on its own.
 
 For a build that supports both Hackers & Slashers versions, put beta 4 and HnScript in the mods folder and pass the beta 3 JAR separately with `-PotherHns="/path/to/hackersandslashers-2.0-beta3.jar"`. Each adapter compiles against its own move definitions. With only one version available, Gradle builds just that adapter. Install only one version of Hackers & Slashers in the game.
 
@@ -82,6 +111,6 @@ For a build that supports both Hackers & Slashers versions, put beta 4 and HnScr
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.2.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina and swing geometry. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, the bundled sound bank and the timing of left- and right-handed Punchy bashes.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.3.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry and the timing of the head and arms during a stun. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, the bundled sound bank and the timing of left- and right-handed Punchy bashes.
 
 For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.

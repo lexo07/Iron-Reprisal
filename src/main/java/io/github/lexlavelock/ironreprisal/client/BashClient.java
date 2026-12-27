@@ -337,13 +337,24 @@ public final class BashClient {
 
   public static void hand(LivingEntity actor, ItemStack shown, ItemDisplayContext view, PoseStack poses) {
     var mc = Minecraft.getInstance();
-    if (!(actor instanceof Player p) || p != mc.player
-        || (view != ItemDisplayContext.FIRST_PERSON_LEFT_HAND && view != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
-        || !Loadout.shield(shown)) return;
-    boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+    if (!(actor instanceof Player p)) return;
+    boolean third = view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+        || view == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+    if (third) {
+      // Vanilla changes the held shield's display transform on the first
+      // frame of use. Interpolate that change independently for each arm.
+      if (!shown.is(net.minecraft.world.item.Items.SHIELD)) return;
+    } else if (p != mc.player || !view.firstPerson() || !Loadout.shield(shown)) return;
+    boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+        || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
     var hand = left == (p.getMainArm() == HumanoidArm.LEFT)
         ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
     if (!p.getItemInHand(hand).is(shown.getItem())) return;
+    if (third) {
+      ShieldGrip.apply(p, shown, view, poses, mc.getTimer().getGameTimeDeltaPartialTick(true),
+          p.isUsingItem() && p.getUsedItemHand() == hand, -1, false);
+      return;
+    }
     var m = motion(p);
     if (m != null && m.hand != hand) m = null;
     // A queued Punchy bash already owns the hand. Do not insert a frame
@@ -368,7 +379,12 @@ public final class BashClient {
 
   public static void grip(Player p, HumanoidArm arm, PoseStack poses) {
     var m = thirdPerson(p);
-    if (m == null || (arm == p.getMainArm()) != (m.hand == InteractionHand.MAIN_HAND)) return;
+    if (m == null) {
+      if (arm == p.getMainArm())
+        GuardMotion.grip(p, poses, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
+      return;
+    }
+    if ((arm == p.getMainArm()) != (m.hand == InteractionHand.MAIN_HAND)) return;
     float age = m.phase(p, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true));
     int hit = m.weight.hit;
     float turn =

@@ -47,7 +47,11 @@ public final class Hands {
   private static final Map<Player, Release> lowering = new WeakHashMap<>();
   private static final Map<Player, Pose> poses = new WeakHashMap<>();
 
-  private record Contact(int tick, float parry, float carry) {
+  private record Contact(int tick, float parry, float carry, float twist) {
+    float roll(Player p, float partial) {
+      return GuardTravel.reaction(p.tickCount - tick + partial, parry, twist, true);
+    }
+
     float displacement(Player p, float partial) {
       return GuardTravel.response(p.tickCount - tick + partial, parry, carry);
     }
@@ -315,7 +319,7 @@ public final class Hands {
         Contact previous = recoil.get(p);
         float carry = previous == null ? 0 : previous.displacement(p, 0);
         float parry = msg.cue() == Cue.PERFECT ? 1 : msg.cue() == Cue.PARRY ? .78f : 0;
-        recoil.put(p, new Contact(p.tickCount, parry, carry));
+        recoil.put(p, new Contact(p.tickCount, parry, carry, previous == null ? 0 : previous.roll(p, 0)));
         if (mine) {
           response = msg.cue() == Cue.PERFECT ? 2 : msg.cue() == Cue.PARRY ? 1 : 0;
           pulseTime = System.currentTimeMillis();
@@ -438,7 +442,8 @@ public final class Hands {
         time - pose.start,
         pose.initial,
         released,
-        contact == null ? 0 : contact.displacement(p, partial));
+        contact == null ? 0 : contact.displacement(p, partial),
+        contact == null ? 0 : contact.roll(p, partial));
   }
 
   public static void hand(
@@ -465,7 +470,7 @@ public final class Hands {
     float reaction = frame.impact();
     stack.translate(-.14142136f * sign * f, .08f * f - .034f * reaction,
         .14142136f * f + .105f * reaction);
-    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(sign * 5 * reaction));
+    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(sign * 5 * frame.twist()));
     stack.mulPose(new org.joml.Quaternionf().slerp(
         sign > 0 ? RIGHT_BLOCK : LEFT_BLOCK, f));
     stack.translate(-.56f * sign, .52f, .72f);
@@ -495,6 +500,13 @@ public final class Hands {
       boolean right = right(p, pose.hand);
       var arm = right ? model.rightArm : model.leftArm;
       var saved = arm.storePose();
+      if (p.getItemInHand(pose.hand).is(Items.SHIELD)) {
+        var release = lowering.get(p);
+        float released = release == null ? -1 : p.tickCount - release.start + partial;
+        float weight = GuardTravel.weight(pose.initial, p.tickCount - pose.start + partial,
+            3.4f, released, "single");
+        GuardMotion.shield(model, right, weight, released >= 0);
+      }
       float hit = shieldResponse(p, right, partial);
       arm.xRot += .15f * hit;
       arm.z += 1.14f * hit;

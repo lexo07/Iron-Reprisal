@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.3](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.3)
+
+### Features
+
+- Your guard gives a little when you block. Parry the same hit and your hands push the blow away.
+- Stunned mobs lower their weapon arm first. They lift their head before bringing their arms back up.
+- Two-handed guards keep both hands on the grip as you raise the weapon, take a hit and lower it.
+
+### Bug Fixes
+
+- Fixed the shield snapping into place in third person when you raised or lowered it.
+- Fixed greatswords sitting too low and turning edge-on in Hackers & Slashers’ first-person view.
+- Fixed two-handed weapons jumping between their ready pose and guard, especially after a quick tap.
+- Extending a stun now keeps the mob in its resting pose without repeating the initial drop.
+
 ## [1.0.2](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.2)
 
 ### Features

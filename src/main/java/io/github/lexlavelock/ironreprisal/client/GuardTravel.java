@@ -16,14 +16,15 @@ final class GuardTravel {
   // Carry the current displacement into the next catch. A second attacker
   // cannot snap the arm to neutral or push it past its normal travel.
   static float response(float t, float parry, float carry) {
-    if (t < 0 || t >= 11.5f) return 0;
-    if (parry == 0)
-      return carry * (1 - ease(t / 2.05f))
-          + pulse(t, 2.05f, 7.2f) - .14f * pulse(t - 5.5f, 2.3f, 5.2f);
-    return carry * (1 - ease(t / 1.05f))
-        + .27f * pulse(t, 1.05f, 2.3f)
-        - parry * pulse(t - 1.05f, 2.45f, 8.6f)
-        + .09f * pulse(t - 7, 1.9f, 4.5f);
+    return reaction(t, parry, carry, false);
+  }
+
+  static float reaction(float t, float parry, float carry, boolean roll) {
+    if (t < 0) return 0;
+    float v = GuardKeys.hit(t, parry, roll);
+    if (carry == 0 || t >= 2.6f) return v;
+    // At peak extension the incoming hit owns the whole range of travel.
+    return v + carry * (1 - Math.abs(v)) * (1 - ease(t / 2.6f));
   }
 
   static float shieldFade(float released) {

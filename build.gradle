@@ -4,7 +4,7 @@ plugins {
 }
 
 // The combat pack's existing integrations require the 2.x version line.
-version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.14' : '1.0.2'
+version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.15' : '1.0.3'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 
@@ -13,7 +13,7 @@ neoForge.version = '21.1.268'
 
 def modsDir = file(findProperty('modsDir') ?: 'libs')
 def integrationMods = fileTree(modsDir) {
-    include 'emf_compat_core*.jar', 'hnscript-*.jar', 'ParCool-*.jar',
+    include 'emf_compat_core*.jar', 'hnscript-*.jar', 'ParCool-*.jar', 'PlayerAnimationLib*.jar',
             'punchy-*.jar', 'spartanshieldsunofficial-*.jar',
             'spartan_weaponry_unofficial-*.jar'
 }
