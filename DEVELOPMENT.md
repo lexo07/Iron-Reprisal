@@ -21,8 +21,7 @@ Open **Mods → Iron Reprisal → Config → Client settings** or edit `config/i
 | `crosshairShake` | true | Move the crosshair slightly on impact. Camera movement has a separate switch. |
 | `stunStars` | true | Show three gold stars above a stunned mob. |
 | `dazedPose` | true | Let stunned mobs lower their arms and head. |
-| `mobAttackGlint` | true | Show the warning glint with HnS Integration. |
-| `mobWarningVolume` | 0.4 | Change the warning volume. Use 0 to mute it or 1 for full volume. |
+| `mobAttackGlint` | true | Show a glint when a compatible mod signals an incoming attack. |
 
 ### Shot guide
 
@@ -30,9 +29,7 @@ The guide estimates the center shot, including bow draw, arrow drop, water drag 
 
 ### Attack warnings
 
-With HnS Integration, a four-point glint brightens on a mob’s hand just before it strikes. The server’s `particles` setting must be on.
-
-Warning sounds are at least 700 ms apart at 20 ticks per second. Warnings that repeat within 1.6 seconds play more softly. Your own parries keep their normal volume.
+A mod that sends a wind-up event through `CombatStatus` can show a glint on a mob’s attacking hand. The server’s `particles` setting and the client’s `mobAttackGlint` setting must both be on. The other mod controls its own sounds.
 
 ### Camera and sound
 
@@ -85,24 +82,9 @@ See [Rules.java](src/main/java/io/github/lexlavelock/ironreprisal/Rules.java) fo
 
 ## Two-handed weapons
 
-The demo uses **Spartan Weaponry Unofficial**, **Punchy** and **Hackers & Slashers beta 4** with custom weapon assignments. Iron Reprisal reads the fighting style and handedness from Hackers & Slashers. Keep your offhand empty.
+Equip a weapon that Hackers & Slashers already treats as two-handed. Leave your offhand empty, then hold **Guard Only**. If you see a one-handed guard, check the item’s fighting style and which hand holds it. Weapons with custom 3D models keep their own item placement.
 
-With Punchy and beta 4, two-handed weapons that use the mace, battleaxe or glaive idle also use a two-handed grip at rest. Their attack animations still come from Hackers & Slashers.
-
-**Beta 4** uses HnScript. Check the item's existing combat definition before adding a new one. The definition needs to match the item or its tag and assign a two-handed style.
-
-**Beta 3** uses item tags. To try the same iron greatsword in an existing 1.21.1 data pack, add this file at `data/hackersandslashers/tags/item/greatsword.json`.
-
-```json
-{
-  "replace": false,
-  "values": ["spartan_weaponry_unofficial:iron_greatsword"]
-}
-```
-
-Reload the data pack with `/reload`. Equip the greatsword, clear your offhand and hold **Guard Only**. This assigns HnS’s greatsword moves to the item as well as its grip.
-
-If the weapon still uses one hand, check its fighting style in Hackers & Slashers and make sure the offhand is empty. Iron Reprisal follows the position of both hands during a guard. The third-person grip adjustment applies to flat item models. Weapons with custom 3D models keep their own placement.
+The beta 3 and beta 4 adapters read the equipped weapon, move and combo timing. Iron Reprisal uses that information for its own guard and crosshair. It ships no HnScript files, weapon assignments or replacement HnS animations. Without HnS, Iron Reprisal uses Minecraft’s attack cooldown and its own swing settings.
 
 ## Build a JAR
 
@@ -119,6 +101,4 @@ For a build that supports both Hackers & Slashers versions, put beta 4 and HnScr
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-0.6.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry, crosshair spacing, spark motion, guard recoil and stun recovery. `checkMod` verifies the mod ID, version, icon, mixin classes, particle textures, sound files and the timing of left- and right-handed Punchy bashes.
-
-For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.
+The release file is `build/libs/iron-reprisal-neoforge-1.21.1-0.6.jar`. Run `testGuard` for timing, guard recovery and overlapping hits. Run `checkMod` to verify the metadata, mixins, assets and Punchy animations. The build also rejects embedded JARs, HnS scripts, HnS resources and mixins targeting HnS classes.

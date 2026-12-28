@@ -22,7 +22,6 @@ public final class GuardBlend {
   private boolean lowering, holstering;
 
   public static void apply(LocalPlayer player, boolean left, float partial, Matrix4f world) {
-    if (SwordGrip.animate(player, left, partial, world)) return;
     var pose = PunchyAnimationManager.POSE_HANDLER;
     var clip = pose.getCurrentClip();
     String name = clip == null ? null : clip.getName();

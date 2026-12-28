@@ -12,6 +12,12 @@ logoBlur=false
 description="Parry a sword strike, send an arrow back or knock an enemy away with your shield. The crosshair shows your swing, and a faint line helps you aim bows and crossbows."
 [[mixins]]
 config="iron_reprisal.mixins.json"
+[[mixins]]
+config="iron_reprisal.spartan.mixins.json"
+requiredMods=["spartanshieldsunofficial"]
+[[mixins]]
+config="iron_reprisal.punchy.mixins.json"
+requiredMods=["punchy"]
 [[dependencies.iron_reprisal]]
 modId="neoforge"
 type="required"

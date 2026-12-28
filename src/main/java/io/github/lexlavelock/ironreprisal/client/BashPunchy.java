@@ -84,7 +84,6 @@ final class BashPunchy {
     }
     var frame = Hands.weaponFrame(p, arm.partialTick());
     if (frame == null || (!frame.dual() && arm.leftArm() == frame.right())) return;
-    if (frame.dual() && SwordGrip.active(p)) return;
     float side = frame.right() ? 1 : -1;
     float drive = frame.impact();
     float wave = frame.breath();

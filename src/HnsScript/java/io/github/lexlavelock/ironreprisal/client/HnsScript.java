@@ -10,10 +10,6 @@ import net.dndats.hackersandslashers.utils.helper.FightStyleHelper;
 import net.minecraft.resources.ResourceLocation;
 
 final class HnsScript implements HnsMoves {
-  public Class<?> hitType() {
-    return HitType.class;
-  }
-
   public boolean twoHanded(ItemStack stack) {
     return ItemHelper.getHandedness(stack) == WeaponHandedness.TWO_HANDED
         && ItemHelper.isMeleeWeapon(stack);

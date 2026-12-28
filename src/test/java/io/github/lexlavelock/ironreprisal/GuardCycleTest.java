@@ -40,6 +40,14 @@ public final class GuardCycleTest {
     g.release();
     check(g.phase(100) == IDLE, "clean reset");
     var meter = new GuardReserve();
+    check(!meter.repeated(1, 80, 13), "first attack");
+    meter.remember(1, 80, 13);
+    check(!meter.repeated(2, 80, 13), "second attacker");
+    meter.remember(2, 80, 13);
+    check(meter.repeated(1, 81, 13), "same swing on consecutive ticks");
+    check(!meter.repeated(1, 81, 15), "different damage from the same mob");
+    check(!meter.repeated(1, 82, 13), "later attack");
+    check(!meter.repeated(2, 79, 13), "earlier world time");
     for (int t = 0; t < 20; ++t) {
       meter.tick(t, true, true, false, false, 40, 5);
       check(meter.tick(t, true, true, false, false, 40, 5) == 0, "duplicate tick");

@@ -13,7 +13,6 @@ interface HnsMoves {
   String style(ItemStack item);
   String next(LocalPlayer owner, boolean power);
   Move move(String id, boolean unarmed);
-  Class<?> hitType();
 
   static HnsMoves load() {
     String name;

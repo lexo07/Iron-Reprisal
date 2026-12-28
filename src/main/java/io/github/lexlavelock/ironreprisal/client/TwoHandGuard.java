@@ -59,11 +59,6 @@ public final class TwoHandGuard {
     return item == equipped ? selected : Native.grip(item);
   }
 
-  static Grip carried(ItemStack item) {
-    if (!HNS || item.isEmpty()) return Grip.SINGLE;
-    return item == equipped ? selected : Native.grip(item);
-  }
-
   public static String profile(LivingEntity entity, InteractionHand hand) {
     return grip(entity, hand).name().toLowerCase(java.util.Locale.ROOT);
   }

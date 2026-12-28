@@ -99,7 +99,8 @@ public final class Hands {
     var held = current(p);
     if (held != null) return held.hand == hand;
     var tail = lowering.get(p);
-    return tail != null && tail.pose.hand == hand && p.tickCount - tail.start < 6;
+    return tail != null && tail.pose.hand == hand && p.tickCount - tail.start < 6
+        && Item.getId(p.getItemInHand(hand).getItem()) == tail.pose.item;
   }
 
   private static Pose current(Player p) {
@@ -150,7 +151,6 @@ public final class Hands {
     ModList.get().getModContainerById(IronReprisal.ID).orElseThrow()
         .registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     if (ModList.get().isLoaded("punchy")) event.enqueueWork(() -> {
-      SwordGrip.install();
       BashPunchy.install();
     });
   }
@@ -213,7 +213,6 @@ public final class Hands {
     var p = Minecraft.getInstance().player;
     if (ModList.get().isLoaded("punchy")) {
       TwoHandGuard.prepare(p);
-      SwordGrip.prepare(p);
     }
     if (p != owner && owner != null) {
       lower(false);
@@ -253,7 +252,6 @@ public final class Hands {
   @SubscribeEvent
   public static void reset(ClientPlayerNetworkEvent.LoggingOut e) {
     TwoHandGuard.prepare(null);
-    if (ModList.get().isLoaded("punchy")) SwordGrip.prepare(null);
     lower(false);
     owner = null;
     poses.clear();

@@ -2,16 +2,6 @@ package io.github.lexlavelock.ironreprisal.client;
 
 public final class WindupFrameTest {
   public static void run() {
-    WindupSound sound = new WindupSound();
-    if (sound.gain(0, .4) != .4f) throw new AssertionError("first warning");
-    for (int tick = 0; tick < 14; tick++)
-      for (int mob = 0; mob < 32; mob++)
-        if (sound.gain(tick, .4) != 0) throw new AssertionError("overlapping mob sounds");
-    if (Math.abs(sound.gain(14, .4) - .26f) > .0001f || sound.gain(46, .4) != .4f
-        || sound.gain(0, .4) != .4f || sound.gain(100, 0) != 0)
-      throw new AssertionError("burst attenuation, recovery, time reset or mute");
-    sound.reset();
-    if (sound.gain(0, 1) != 1) throw new AssertionError("new player");
     for (int ticks = 1; ticks <= 200; ticks++) {
       int previous = 0;
       float angle = 0;

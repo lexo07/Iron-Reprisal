@@ -34,9 +34,6 @@ public final class SightOptions {
   public static final ModConfigSpec.BooleanValue warning =
       b.comment("Show a glint on a mob's attacking hand as it winds up.")
           .define("mobAttackGlint", true);
-  public static final ModConfigSpec.DoubleValue warningVolume =
-      b.comment("HnS Integration's attack warning volume. 0 mutes it, 1 uses the original volume.")
-          .defineInRange("mobWarningVolume", .4d, 0d, 1d);
   public static final ModConfigSpec.BooleanValue shotGuide =
       b.comment("Preview the shot from a drawn bow or loaded crossbow.")
           .define("shotPreview", true);

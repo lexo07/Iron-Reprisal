@@ -336,7 +336,14 @@ public final class Defense {
     // before the defender's block or parry particles are sent.
     if (src.getDirectEntity() instanceof Mob mob) CombatStatus.finishWindup(mob);
     State s = states.get(p);
-    if (s == null || s.hand == null) return;
+    if (s == null) return;
+    Mob melee = src.is(DamageTypes.MOB_ATTACK) && !src.is(DamageTypeTags.BYPASSES_COOLDOWN)
+        && src.getDirectEntity() instanceof Mob mob && mob.swinging ? mob : null;
+    if (melee != null && s.reserve.repeated(melee.getId(), now(p), e.getAmount())) {
+      e.setCanceled(true);
+      return;
+    }
+    if (s.hand == null) return;
     settle(p, s);
     Phase phase = s.clock.phase(now(p));
     if (phase == Phase.IDLE || phase == Phase.BROKEN) return;
@@ -369,6 +376,7 @@ public final class Defense {
         s.breakGuard(p);
         return;
       }
+      if (melee != null) s.reserve.remember(melee.getId(), now(p), e.getAmount());
       s.reserve.block();
       if (!p.getAbilities().instabuild) {
         int amount = Rules.blockCost.get() * 100;

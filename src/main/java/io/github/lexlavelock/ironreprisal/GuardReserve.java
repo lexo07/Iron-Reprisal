@@ -8,6 +8,24 @@ final class GuardReserve {
   static final int FULL = 10000, MAX = 3;
   private int stamina = FULL, blocks = MAX, rest, delay, holding;
   private long updated = Long.MIN_VALUE;
+  private record Strike(int attacker, long tick, float damage) {}
+  private final Strike[] strikes = new Strike[MAX];
+  private int cursor;
+
+  // A vindicator can report the same axe swing on adjacent ticks, before
+  // vanilla filters repeated damage. Remember only the last three blocks.
+  boolean repeated(int attacker, long tick, float damage) {
+    for (var s : strikes) {
+      if (s != null && s.attacker == attacker && s.damage == damage
+          && tick >= s.tick && tick - s.tick <= 1) return true;
+    }
+    return false;
+  }
+
+  void remember(int attacker, long tick, float damage) {
+    strikes[cursor] = new Strike(attacker, tick, damage);
+    cursor = (cursor + 1) % MAX;
+  }
 
   int percent() {
     return (stamina + 99) / 100;

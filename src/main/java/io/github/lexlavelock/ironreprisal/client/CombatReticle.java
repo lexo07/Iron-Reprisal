@@ -5,8 +5,6 @@ import io.github.lexlavelock.ironreprisal.GuardNetwork.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BowItem;
@@ -25,7 +23,6 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 
 @EventBusSubscriber(modid = IronReprisal.ID, value = Dist.CLIENT)
@@ -33,9 +30,6 @@ public final class CombatReticle {
   static final int WHITE = 0xffffff;
   static final int BASE_OPACITY = 126;
   private static final boolean PARCOOL = ModList.get().isLoaded("parcool");
-  private static final ResourceLocation WINDUP =
-      ResourceLocation.fromNamespaceAndPath("hackersandslashers", "player_parry");
-  private static final WindupSound warning = new WindupSound();
   private static LocalPlayer owner;
   private static Meter meter = new Meter(100, 3, 0);
   private static int blockedUntil, flashUntil, combatUntil, duration;
@@ -57,7 +51,6 @@ public final class CombatReticle {
     if (owner == p) return;
     AttackGlint.clear();
     ShotPreview.reset();
-    warning.reset();
     owner = p;
     meter = new Meter(100, 3, 0);
     clearGuide();
@@ -68,18 +61,6 @@ public final class CombatReticle {
     bars.reset();
     pointer.reset();
     awakeUntil = p == null ? 0 : p.tickCount + 80;
-  }
-
-  // The bridge uses the parry sample on the hostile channel for mob anticipation.
-  // Filter after network delivery so each player has their own volume and cooldown.
-  @SubscribeEvent(priority = EventPriority.LOWEST)
-  public static void windupSound(PlayLevelSoundEvent.AtPosition e) {
-    if (!e.getLevel().isClientSide || e.getSource() != SoundSource.HOSTILE
-        || e.getSound() == null || !WINDUP.equals(e.getSound().value().getLocation())
-        || e.getNewVolume() <= 0) return;
-    float gain = warning.gain(e.getLevel().getGameTime(), SightOptions.warningVolume.get());
-    if (gain == 0) e.setCanceled(true);
-    else e.setNewVolume(e.getNewVolume() * gain);
   }
 
   public static void sync(Meter next) {

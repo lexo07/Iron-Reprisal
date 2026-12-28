@@ -33,7 +33,6 @@
   "iron_reprisal.configuration.stunStars": "Stun stars",
   "iron_reprisal.configuration.dazedPose": "Stunned mob pose",
   "iron_reprisal.configuration.mobAttackGlint": "Incoming attack glint",
-  "iron_reprisal.configuration.mobWarningVolume": "Attack warning volume",
   "iron_reprisal.configuration.shotPreview": "Shot preview",
   "iron_reprisal.configuration.unarmedCrosshair": "Unarmed crosshair",
   "iron_reprisal.configuration.bracketScale": "Swing display width",

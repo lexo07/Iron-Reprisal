@@ -13,11 +13,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/**
- * HnS switches its item track separately from the arm track. Interpolate
- * that offset in the moving arm's frame. Walking, turning and hit recoil
- * stay live, even if the idle clip changes halfway through lowering.
- */
+/** Keep the hilt between the palms while raising or lowering an Iron Reprisal guard. */
 public final class HeldHandoff {
   private static final WeakHashMap<Player, HeldHandoff> players = new WeakHashMap<>();
   private final Matrix4f base = new Matrix4f(), live = new Matrix4f(), last = new Matrix4f();
@@ -28,12 +24,13 @@ public final class HeldHandoff {
   private double time = -10, changed, boundary;
   private float span = 1;
   private final Quaternionf previous = new Quaternionf();
-  private boolean held, began, bracing;
+  private boolean held, began;
   private final Vector3f palm = new Vector3f(), handle = new Vector3f(), axis = new Vector3f();
   private float gripEnd;
 
   public static void arm(Player p, HumanoidModel<?> model, PoseStack poses) {
-    if (TwoHandGuard.firstPersonModel(p) || p.swinging || p.isUsingItem()) {
+    if (!Hands.posing(p, InteractionHand.MAIN_HAND) || p.swinging || p.isUsingItem()
+        || TwoHandGuard.firstPersonModel(p)) {
       players.remove(p);
       return;
     }
@@ -44,7 +41,6 @@ public final class HeldHandoff {
     }
     HeldHandoff state = players.computeIfAbsent(p, ignored -> new HeldHandoff());
     boolean right = p.getMainArm() == HumanoidArm.RIGHT;
-    state.bracing = Hands.posing(p, InteractionHand.MAIN_HAND);
     poses.pushPose();
     try {
       var arm = right ? model.rightArm : model.leftArm;
@@ -54,7 +50,6 @@ public final class HeldHandoff {
     } finally {
       poses.popPose();
     }
-    if (!state.bracing) return;
 
     // The slimmer skin has a half-pixel offset from the arm pivot to the palm.
     float inset = p instanceof AbstractClientPlayer client
@@ -75,11 +70,11 @@ public final class HeldHandoff {
 
   public static HeldHandoff item(Player p, PoseStack poses) {
     HeldHandoff state = players.get(p);
-    if (state == null || !state.began) return null;
+    if (state == null || !state.began || !Hands.posing(p, InteractionHand.MAIN_HAND)) return null;
     state.began = false;
     float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     state.sample(p, poses, p.tickCount + (double) partial, Hands.guarding(p));
-    return state.bracing ? state : null;
+    return state;
   }
 
   // A generated weapon runs diagonally across its sprite. Resolve contact after the

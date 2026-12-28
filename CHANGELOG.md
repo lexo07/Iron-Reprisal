@@ -2,19 +2,23 @@
 
 ## [0.6 Beta](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6)
 
-### Changes
-
-- Weapon guards now give way when a hit lands. On a perfect parry, your weapon catches the blow and pushes back.
-- Sparks scatter from the point of contact. Perfect parries throw a few thicker sparks.
-- The crosshair closes into a diamond when a target is in reach. The arrows mark the full width of your swing while your attack recovers.
-- In Client settings, choose arrows, straight lines or no end markers. You can also turn off the swing bars, hit flashes and sparks separately.
+If you already installed 0.6, replace the old JAR on your client and server. The version number stays the same.
 
 ### Fixes
 
-- Fixed parried arrows slowing down, turning around and hitting you a second time. They now fly where you aim.
-- Fixed two-handed weapons slipping out of the hands in third person when raising or lowering a guard with Hackers & Slashers.
-- Turning off the combat crosshair now keeps the vanilla crosshair visible while guarding.
-- Fixed fully charged bars touching the end markers.
+- One swing from a vindicator could use two blocks. It now counts once.
+- Removed the idle pose overrides for Hackers & Slashers and the change to its warning sounds. The crosshair still follows weapon reach and attack timing.
+- Fixed a first-person grip that could stay active outside of guard with Punchy installed.
+- Parried arrows now fly where you aim. They could turn back and hit you a second time.
+
+### Combat
+
+- Weapons recoil when they block a hit and push back on a perfect parry.
+- The crosshair closes into a diamond when a target is in reach. Choose arrows, lines or no end markers in Client settings.
+
+[Watch the 67-second demo](https://github.com/lexo07/Iron-Reprisal/releases/download/v0.6/iron-reprisal-0.6.mp4) · [CurseForge gallery](https://www.curseforge.com/minecraft/mc-mods/iron-reprisal/gallery)
+
+Recorded with Minecraft 1.21.1, NeoForge and Iron Reprisal only.
 
 ## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4) · Legacy prerelease
 

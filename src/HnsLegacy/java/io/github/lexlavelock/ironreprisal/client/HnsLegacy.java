@@ -12,10 +12,6 @@ import net.dndats.hackersandslashers.impl.manager.BondingManager;
 import net.dndats.hackersandslashers.utils.helper.PlayerHelper;
 
 final class HnsLegacy implements HnsMoves {
-  public Class<?> hitType() {
-    return HitType.class;
-  }
-
   public boolean twoHanded(ItemStack stack) {
     return ItemHelper.getHandedness(stack) == WeaponHandedness.TWO_HANDED
         && ItemHelper.isMeleeWeapon(stack);
