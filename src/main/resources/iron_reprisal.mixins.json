@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "io.github.lexlavelock.ironreprisal.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["SpartanBashServerMixin"],
+  "mixins": ["ArrowParryMixin", "SpartanBashServerMixin"],
   "client": ["client.UseRouter", "client.SpartanBashClientMixin", "client.BashHandMixin", "client.BashPoseMixin", "client.BashGripMixin", "client.HeldItemMixin", "client.GuardTransition", "client.TwoHandStance", "client.DrawSlots", "client.SwordDraw"],
   "injectors": { "defaultRequire": 1 }
 }

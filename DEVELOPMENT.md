@@ -4,14 +4,18 @@ Iron Reprisal runs on Minecraft Java Edition 1.21.1 with NeoForge 21.1. Its mod 
 
 ## Client settings
 
-Start Minecraft once, then open `config/iron_reprisal-client.toml`. Each player can choose their own display settings.
+Open **Mods → Iron Reprisal → Config → Client settings** or edit `config/iron_reprisal-client.toml` after your first launch. These settings apply to your own view.
 
 | Setting | Default | What it changes |
 | --- | ---: | --- |
-| `combatCrosshair` | true | Turn off to use the vanilla crosshair. |
+| `combatCrosshair` | true | Turn off to restore the vanilla crosshair, even during a block. The shot guide has its own switch. |
+| `swingBars` | true | Show swing width, cooldown and charge on either side of the center mark. |
+| `barEnds` | ARROWS | Pick `ARROWS`, `LINES` or `OFF`. This changes the end markers only. |
+| `impactFeedback` | true | Show red hit and damage flashes and white guard pulses. |
+| `contactSparks` | true | Show sparks when a weapon or shield stops a hit. Sound stays on. |
 | `shotPreview` | true | Show the path and landing point of a bow or crossbow shot. |
-| `guardMeter` | true | Show the three shield icons and the built-in stamina bar. |
-| `bracketScale` | 1.0 | Adjust the width of the brackets without changing which enemies you can hit. |
+| `guardMeter` | true | Show guard points when you carry a shield. Without ParCool, this also shows the built-in stamina bar. |
+| `bracketScale` | 1.0 | Adjust the width of the swing bars without changing which enemies you can hit. |
 | `showReachNumber` | false | Show your reach in blocks. |
 | `unarmedCrosshair` | true | Use the melee crosshair when fighting bare-handed. |
 | `crosshairShake` | true | Move the crosshair slightly on impact. Camera movement has a separate switch. |
@@ -98,7 +102,7 @@ With Punchy and beta 4, two-handed weapons that use the mace, battleaxe or glaiv
 
 Reload the data pack with `/reload`. Equip the greatsword, clear your offhand and hold **Guard Only**. This assigns HnS’s greatsword moves to the item as well as its grip.
 
-The attack animations come from Hackers & Slashers. During a block, Iron Reprisal moves the hands together. If HnS draws the player model in first person, Iron Reprisal adjusts the hilt for that camera. This leaves the weapon angle in third person alone.
+If the weapon still uses one hand, check its fighting style in Hackers & Slashers and make sure the offhand is empty. Iron Reprisal follows the position of both hands during a guard. The third-person grip adjustment applies to flat item models. Weapons with custom 3D models keep their own placement.
 
 ## Build a JAR
 
@@ -115,6 +119,6 @@ For a build that supports both Hackers & Slashers versions, put beta 4 and HnScr
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.3.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry and the timing of the head and arms during a stun. `checkMod` verifies the mod ID, version, icon, 96 × 96 parry, warning and stun sprites, the bundled sound bank and the timing of left- and right-handed Punchy bashes.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.6.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry crosshair spacing, spark motion, guard recoil and stun recovery. `checkMod` verifies the mod ID, version, icon, mixin classes, particle textures, sound files and the timing of left- and right-handed Punchy bashes.
 
 For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.

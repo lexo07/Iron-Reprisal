@@ -6,6 +6,7 @@ public final class ReticleMotionTest {
   }
 
   public static void run() {
+    BladeSightTest.run();
     for (int h : new int[]{180, 240, 270, 360, 720, 1080, 2160}) {
       float limit = ShotTail.limit(h);
       if (!(limit > ShotTail.GAP && limit <= h * .09 && limit <= 34))

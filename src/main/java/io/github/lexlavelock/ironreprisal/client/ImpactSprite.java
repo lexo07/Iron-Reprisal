@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 
-/** Both effects use a six-frame cutout. Tint the lit pixels directly. */
+/** The alert, stun and contact particles all use lit, depth-tested pixels. */
 abstract class ImpactSprite extends TextureSheetParticle {
   ImpactSprite(ClientLevel level, double x, double y, double z) {
     super(level, x, y, z);

@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.6](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.6)
+
+### Changes
+
+- Weapon guards now give way when a hit lands. On a perfect parry, your weapon catches the blow and pushes back.
+- Sparks scatter from the point of contact. Perfect parries throw a few thicker sparks.
+- The crosshair closes into a diamond when a target is in reach. The arrows mark the full width of your swing while your attack recovers.
+- In Client settings, choose arrows, straight lines or no end markers. You can also turn off the swing bars, hit flashes and sparks separately.
+
+### Fixes
+
+- Fixed parried arrows slowing down, turning around and hitting you a second time. They now fly where you aim.
+- Fixed two-handed weapons slipping out of the hands in third person when raising or lowering a guard with Hackers & Slashers.
+- Turning off the combat crosshair now keeps the vanilla crosshair visible while guarding.
+- Fixed fully charged bars touching the end markers.
+
 ## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4)
 
 ### Changes
@@ -81,4 +97,4 @@
 
 - Added first-person guard and bash animations for Punchy, two-handed guards for Hackers & Slashers and shared stamina with ParCool.
 
-[Controls and timing](README.md#timing-a-parry) · [Settings](DEVELOPMENT.md)
+[Controls and timing](README.md#block-or-parry) · [Settings](DEVELOPMENT.md)

@@ -150,13 +150,13 @@ public final class SwordGrip {
       float dip = travel.dip() * follow;
 
       float x = -6.4f + 2.95f * guard - 2.1f * down + .86f * caught - .8f * drive
-          + .42f * stop + .12f * sway + .38f * bob - .58f * impact;
+          + .42f * stop + .12f * sway + .38f * bob - .8f * impact;
       float y = 9.14f - 1.43f * guard + 10.5f * down - .86f * caught + 1.08f * drive
-          - .59f * stop + .12f * sway + .28f * bob * bob + 1.25f * impact;
+          - .59f * stop + .12f * sway + .28f * bob * bob + 1.13f * impact;
       float z = -18.9f - .7f * guard + 7.2f * down - .9f * caught + 1.1f * drive
-          - .68f * stop + .23f * bob + 2.35f * impact;
+          - .68f * stop + .23f * bob + 3.65f * impact;
       float roll = 3 + 37 * guard - 69 * (1 - ease((raise - 1.7f) / 7.6f))
-          - 58 * exit + 8 * caught - 9 * drive + 5 * stop + 1.1f * sway + 7 * twist;
+          - 58 * exit + 8 * caught - 9 * drive + 5 * stop + 1.1f * sway + 12 * twist;
       // A heavy head stays outside the sight line. A long haft needs more depth.
       // Carry the same contact through guard, recoil and release on every profile.
       float pitch = -98 - 17 * guard;
@@ -187,17 +187,17 @@ public final class SwordGrip {
         default -> {}
       }
       wrist(main, sign * x - 1.04f * lean, y + 1.12f * dip, z + .31f * dip,
-          pitch + 41 * down + 4 * twist - 4 * caught - 4 * dip,
-          sign * (yaw - 7 * drive) + 2 * lean, sign * roll + 4.2f * lean);
+          pitch + 41 * down + 8 * twist - 4 * caught - 4 * dip,
+          sign * (yaw - 7 * drive + 5 * twist) + 2 * lean, sign * roll + 4.2f * lean);
       // Pin the inside of the support palm to a point inside the leading fist.
       // Both contacts are in arm-local pixels so the overlap survives wrist roll.
       main.transformPosition(sign * .30f, 8.31f, .57f + .24f * guard, palm);
       support.translation(palm.x + sign * (14.5f * reach + .88f - .90f * guard),
               palm.y - 4.9f * reach - .48f + .10f * guard,
               palm.z + 1.2f * reach + .28f * guard)
-          .rotateZYX((sign * (-16 + 5 * guard + 7 * reach) + 4.2f * lean) * Mth.DEG_TO_RAD,
+          .rotateZYX((sign * (-16 + 5 * guard + 7 * reach + 6 * twist) + 4.2f * lean) * Mth.DEG_TO_RAD,
               (sign * (54 + 9 * guard - 28 * reach) + 2 * lean) * Mth.DEG_TO_RAD,
-              (-119 - 14 * guard + 16 * down - 4 * dip) * Mth.DEG_TO_RAD)
+              (-119 - 14 * guard + 16 * down + 5 * twist - 4 * dip) * Mth.DEG_TO_RAD)
           .translate(-.95f * sign, -8.54f, 0);
       last = now;
     }

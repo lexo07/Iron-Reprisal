@@ -19,6 +19,8 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = IronReprisal.ID, value = Dist.CLIENT)
@@ -47,13 +49,18 @@ public final class Hands {
   private static final Map<Player, Release> lowering = new WeakHashMap<>();
   private static final Map<Player, Pose> poses = new WeakHashMap<>();
 
-  private record Contact(int tick, float parry, float carry, float twist) {
+  private record Contact(
+      int tick, float offset, boolean weapon, float parry, float carry, float twist) {
     float roll(Player p, float partial) {
-      return GuardTravel.reaction(p.tickCount - tick + partial, parry, twist, true);
+      float t = p.tickCount - tick + partial - offset;
+      return weapon ? BladeImpact.sample(t, parry, twist, true)
+          : GuardTravel.reaction(t, parry, twist, true);
     }
 
     float displacement(Player p, float partial) {
-      return GuardTravel.response(p.tickCount - tick + partial, parry, carry);
+      float t = p.tickCount - tick + partial - offset;
+      return weapon ? BladeImpact.sample(t, parry, carry, false)
+          : GuardTravel.response(t, parry, carry);
     }
   }
 
@@ -140,6 +147,8 @@ public final class Hands {
 
   @SubscribeEvent
   public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+    ModList.get().getModContainerById(IronReprisal.ID).orElseThrow()
+        .registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     if (ModList.get().isLoaded("punchy")) event.enqueueWork(() -> {
       SwordGrip.install();
       BashPunchy.install();
@@ -168,7 +177,8 @@ public final class Hands {
     if (tail != null && tail.pose.hand == hand && tail.pose.item == item) {
       String profile = TwoHandGuard.profile(p, hand);
       initial = GuardTravel.weight(tail.pose.initial, p.tickCount - tail.pose.start,
-          20 * GuardMotion.lift(profile), p.tickCount - tail.start, profile);
+          Loadout.shield(p.getItemInHand(hand)) ? 3.8f : 20 * GuardMotion.lift(profile),
+          p.tickCount - tail.start, profile);
     }
     if (initial == 0) recoil.remove(p);
     poses.put(p, new Pose(hand, item, p.tickCount, seq, initial));
@@ -317,9 +327,15 @@ public final class Hands {
       }
       case PERFECT, PARRY, BLOCK -> {
         Contact previous = recoil.get(p);
-        float carry = previous == null ? 0 : previous.displacement(p, 0);
+        boolean weapon = !Loadout.shield(p.getItemInHand(
+            msg.off() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
+        // A packet can arrive late in the client tick. Never skip the start of a short catch.
+        float offset = weapon ? mc.getTimer().getGameTimeDeltaPartialTick(true) : 0;
+        if (previous != null && previous.weapon != weapon) previous = null;
+        float carry = previous == null ? 0 : previous.displacement(p, offset);
         float parry = msg.cue() == Cue.PERFECT ? 1 : msg.cue() == Cue.PARRY ? .78f : 0;
-        recoil.put(p, new Contact(p.tickCount, parry, carry, previous == null ? 0 : previous.roll(p, 0)));
+        recoil.put(p, new Contact(p.tickCount, offset, weapon, parry, carry,
+            previous == null ? 0 : previous.roll(p, offset)));
         if (mine) {
           response = msg.cue() == Cue.PERFECT ? 2 : msg.cue() == Cue.PARRY ? 1 : 0;
           pulseTime = System.currentTimeMillis();
@@ -468,9 +484,9 @@ public final class Hands {
     // rotation between poses keeps the pommel low throughout the draw.
     stack.translate(.56f * sign, -.52f, -.72f);
     float reaction = frame.impact();
-    stack.translate(-.14142136f * sign * f, .08f * f - .034f * reaction,
-        .14142136f * f + .105f * reaction);
-    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(sign * 5 * frame.twist()));
+    stack.translate(-.14142136f * sign * f, .08f * f - .060f * reaction,
+        .14142136f * f + .176f * reaction);
+    stack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(sign * 11 * frame.twist()));
     stack.mulPose(new org.joml.Quaternionf().slerp(
         sign > 0 ? RIGHT_BLOCK : LEFT_BLOCK, f));
     stack.translate(-.56f * sign, .52f, .72f);

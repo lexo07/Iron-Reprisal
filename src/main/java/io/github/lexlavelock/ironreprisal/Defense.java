@@ -9,6 +9,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.*;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
@@ -41,6 +42,7 @@ public final class Defense {
     int sentStamina = -1, sentBlocks = -1;
     long sentBreak;
     DamageSource weaponBlock;
+    int returnedArrow = -1, returnedAt;
 
     void sync(ServerPlayer p) {
       int remaining = clock.lockRemaining(now(p));
@@ -97,6 +99,16 @@ public final class Defense {
 
   private static long now(ServerPlayer p) {
     return p.level().getGameTime();
+  }
+
+  // Only the arrow redirected during this collision gets to skip the vanilla bounce.
+  // Keep IDs on the defender so no projectile or world is retained between ticks.
+  public static boolean consumeArrowReturn(ServerPlayer p, AbstractArrow arrow) {
+    State s = states.get(p);
+    if (s == null || s.returnedArrow != arrow.getId() || s.returnedAt != arrow.tickCount
+        || arrow.getOwner() != p) return false;
+    s.returnedArrow = -1;
+    return true;
   }
 
   public static boolean guarding(ServerPlayer p) {
@@ -373,7 +385,12 @@ public final class Defense {
     if (!block && !blast && src.getDirectEntity() instanceof Projectile proj) {
       double speed = Math.clamp(proj.getDeltaMovement().length(), .4, 4);
       proj.setOwner(p);
-      proj.shoot(p.getLookAngle().x, p.getLookAngle().y, p.getLookAngle().z, (float) speed, 0);
+      Vec3 aim = p.getLookAngle();
+      proj.shoot(aim.x, aim.y, aim.z, (float) speed, 0);
+      if (proj instanceof AbstractArrow arrow) {
+        s.returnedArrow = arrow.getId();
+        s.returnedAt = arrow.tickCount;
+      }
       proj.hasImpulse = true;
       proj.hurtMarked = true;
     }

@@ -69,7 +69,10 @@ public final class Impact {
         fall
             ? p.position().add(0, .18, 0)
             : p.getEyePosition().add(p.getLookAngle().scale(1.04)).add(0, -.25, 0);
-    burst(p, pos, perfect ? 3 : block ? 1 : 2);
+    // Metal meets the raised edge above the grip. Keep the sound source
+    // and the shield and landing contacts in their original positions.
+    Vec3 edge = shield || fall ? pos : pos.add(0, .13, 0);
+    burst(p, edge, perfect ? 3 : block ? 1 : 2);
     if (!Rules.sounds.get()) return;
     Voice voice =
         fall

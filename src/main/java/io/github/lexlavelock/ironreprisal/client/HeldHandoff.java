@@ -3,6 +3,9 @@ package io.github.lexlavelock.ironreprisal.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -25,32 +28,72 @@ public final class HeldHandoff {
   private double time = -10, changed, boundary;
   private float span = 1;
   private final Quaternionf previous = new Quaternionf();
-  private boolean held, began;
+  private boolean held, began, bracing;
+  private final Vector3f palm = new Vector3f(), handle = new Vector3f(), axis = new Vector3f();
+  private float gripEnd;
 
   public static void arm(Player p, HumanoidModel<?> model, PoseStack poses) {
-    if (TwoHandGuard.firstPersonModel(p) || p.swinging || p.isUsingItem()
-        || TwoHandGuard.grip(p, net.minecraft.world.InteractionHand.MAIN_HAND) == TwoHandGuard.Grip.SINGLE) {
+    if (TwoHandGuard.firstPersonModel(p) || p.swinging || p.isUsingItem()) {
+      players.remove(p);
+      return;
+    }
+    var grip = TwoHandGuard.grip(p, InteractionHand.MAIN_HAND);
+    if (grip == TwoHandGuard.Grip.SINGLE) {
       players.remove(p);
       return;
     }
     HeldHandoff state = players.computeIfAbsent(p, ignored -> new HeldHandoff());
+    boolean right = p.getMainArm() == HumanoidArm.RIGHT;
+    state.bracing = Hands.posing(p, InteractionHand.MAIN_HAND);
     poses.pushPose();
     try {
-      var arm = p.getMainArm() == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+      var arm = right ? model.rightArm : model.leftArm;
       arm.translateAndRotate(poses);
       state.base.set(poses.last().pose());
       state.began = true;
     } finally {
       poses.popPose();
     }
+    if (!state.bracing) return;
+
+    // The slimmer skin has a half-pixel offset from the arm pivot to the palm.
+    float inset = p instanceof AbstractClientPlayer client
+        && client.getSkin().model() == PlayerSkin.Model.SLIM ? .5f : 1f;
+    float x = (right ? -inset : inset) / 16f;
+    state.base.transformPosition(state.palm.set(x, .5f, 0));
+    poses.pushPose();
+    try {
+      (right ? model.leftArm : model.rightArm).translateAndRotate(poses);
+      poses.last().pose().transformPosition(state.temp.set(-x, .5f, 0));
+      // Bias contact toward the lead wrist while the second hand closes.
+      state.palm.lerp(state.temp, .375f);
+      state.gripEnd = grip == TwoHandGuard.Grip.CROSS ? .23f : .52f;
+    } finally {
+      poses.popPose();
+    }
   }
 
-  public static void item(Player p, PoseStack poses) {
+  public static HeldHandoff item(Player p, PoseStack poses) {
     HeldHandoff state = players.get(p);
-    if (state == null || !state.began) return;
+    if (state == null || !state.began) return null;
     state.began = false;
     float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     state.sample(p, poses, p.tickCount + (double) partial, Hands.guarding(p));
+    return state.bracing ? state : null;
+  }
+
+  // A generated weapon runs diagonally across its sprite. Resolve contact after the
+  // item transforms so the grip follows the hands even when the item bone changes.
+  public void seat(Matrix4f model) {
+    model.transformPosition(handle.set(0, 0, .5f));
+    model.transformDirection(axis.set(1, 1, 0));
+    float length = axis.lengthSquared();
+    if (length < .1f || !Float.isFinite(length)) return;
+    temp.set(palm).sub(handle);
+    float along = Math.clamp(temp.dot(axis) / length, .12f, gripEnd);
+    temp.fma(-along, axis);
+    // Leave models with a nonstandard origin alone.
+    if (temp.lengthSquared() < .16f) model.translateLocal(temp);
   }
 
   private void sample(Player p, PoseStack poses, double now, boolean guarding) {

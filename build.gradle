@@ -4,7 +4,7 @@ plugins {
 }
 
 // The combat pack's existing integrations require the 2.x version line.
-version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.16' : '1.0.4'
+version = providers.gradleProperty('combatPack').getOrElse('false').toBoolean() ? '2.1.18' : '1.0.6'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 
@@ -74,7 +74,7 @@ def guardTest = tasks.register('testGuard', JavaExec) {
 def artifact = tasks.named('jar', Jar).flatMap { it.archiveFile }
 def checkMod = tasks.register('checkMod') {
     group = 'verification'
-    description = 'Verify the published mod identity and both hands of every Punchy guard.'
+    description = 'Verify the mod identity, mixins, combat effects and both hands of every Punchy guard.'
     dependsOn tasks.named('jar')
     inputs.file(artifact)
     doLast {
@@ -95,6 +95,13 @@ def checkMod = tasks.register('checkMod') {
             }
             def parser = new groovy.json.JsonSlurper()
             def lang = parser.parseText(read('assets/iron_reprisal/lang/en_us.json'))
+            def mixins = parser.parseText(read('iron_reprisal.mixins.json'))
+            if (!mixins.mixins.contains('ArrowParryMixin'))
+                throw new GradleException('Arrow parries need the common collision hook')
+            (mixins.mixins + mixins.client).each { name ->
+                def path = (mixins['package'] + '.' + name).replace('.', '/') + '.class'
+                if (!zip.getEntry(path)?.size) throw new GradleException("Missing mixin " + name)
+            }
             def audio = parser.parseText(read('assets/iron_reprisal/sounds.json'))
             def expected = ['block', 'metal', 'parry', 'perfect_tool', 'perfect_shield', 'fall_parry',
                             'wood', 'stone', 'magic', 'windup_wood', 'windup_metal', 'windup_stone',
@@ -116,10 +123,9 @@ def checkMod = tasks.register('checkMod') {
                 throw new GradleException('Missing mod icon')
             }
             def sprites = new groovy.json.JsonSlurper().parseText(read('assets/iron_reprisal/particles/contact.json')).textures
-            def impact = ['flash'].collectMany { layer -> (0..5).collect { "iron_reprisal:impact/${layer}_${it}".toString() } }
             def windup = ['glint'].collectMany { layer -> (0..5).collect { "iron_reprisal:impact/${layer}_${it}".toString() } }
-            if (sprites != impact + ['iron_reprisal:impact/cinder'] + windup + ['iron_reprisal:impact/dazed']) {
-                throw new GradleException('Incorrect parry, windup or dazed sprite order')
+            if (sprites != ['iron_reprisal:impact/cinder'] + windup + ['iron_reprisal:impact/dazed']) {
+                throw new GradleException('Incorrect cinder, windup or dazed sprite order')
             }
             sprites.each { sprite ->
                 def entry = zip.getEntry('assets/iron_reprisal/textures/particle/' + sprite.split(':')[1] + '.png')

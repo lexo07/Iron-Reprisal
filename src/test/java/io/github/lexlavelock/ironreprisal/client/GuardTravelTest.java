@@ -1,7 +1,31 @@
 package io.github.lexlavelock.ironreprisal.client;
 
 public final class GuardTravelTest {
+  private static void bladeImpacts() {
+    if (BladeImpact.sample(4 / 3f, .78f, 0, false) < .96f
+        || BladeImpact.sample(4 / 3f, .78f, 0, true) >= .9f
+        || BladeImpact.sample(1, 1, 0, false) < .5f
+        || BladeImpact.sample(11 / 3f, 1, 0, false) > -.98f)
+      throw new AssertionError("Grip must give before the edge turns and pushes forward");
+    for (float cue : new float[] {0, .78f, 1}) {
+      for (boolean rotation : new boolean[] {false, true}) {
+        for (float start : new float[] {-.99f, 0, .96f}) {
+          float prior = start;
+          for (int i = 0; i <= 720; i++) {
+            float v = BladeImpact.sample(i / 60f, cue, start, rotation);
+            if (!Float.isFinite(v) || Math.abs(v) > 1 || Math.abs(v - prior) > .05f
+                || i == 0 && v != start || start == 0 && cue != 1 && v < -.16f)
+              throw new AssertionError("Discontinuous weapon reaction");
+            prior = v;
+          }
+          if (prior != 0) throw new AssertionError("Impact must return to guard");
+        }
+      }
+    }
+  }
+
   public static void run() {
+    bladeImpacts();
     for (float previous : new float[] {0, .78f, 1}) {
       for (float next : new float[] {0, .78f, 1}) {
         for (int gap = 0; gap <= 12; gap++) {

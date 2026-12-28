@@ -31,11 +31,11 @@ final class GuardMotion {
 
   static float lift(String style) {
     return switch (style) {
-      case "single" -> .19f;
-      case "cross" -> .285f;
-      case "shaft" -> .295f;
-      case "brace" -> .31f;
-      default -> .325f;
+      case "single" -> .14f;
+      case "cross" -> .185f;
+      case "shaft" -> .195f;
+      case "brace" -> .20f;
+      default -> .215f;
     };
   }
 
@@ -53,7 +53,10 @@ final class GuardMotion {
     float phase = age * (style.equals("single") ? .118f : .101f);
     float breath = (Mth.sin(phase) + .18f * Mth.sin(phase * 2 + .5f)) * weight;
     float drift = Mth.sin(phase * .69f + .6f) * weight;
-    float contact = (initial + (1 - initial) * ease(t * 1.5f)) * fade;
+    // The incoming blow supplies the impulse even during a late raise. Let a tap
+    // keep its first few frames of recoil while the base stance starts lowering.
+    float contact = (initial + (1 - initial) * ease(age / 1.1f))
+        * (1 - ease((out - .48f) / .52f));
     return new Frame(
         style,
         right,
@@ -105,7 +108,7 @@ final class GuardMotion {
   }
 
   private static float brace(Frame m) {
-    return m.weight * (m.style.equals("cross") ? .365f : .41f) - .065f * m.twist;
+    return m.weight * (m.style.equals("cross") ? .365f : .41f) - .138f * m.twist;
   }
 
   static void grip(Player player, com.mojang.blaze3d.vertex.PoseStack stack, float partial) {
@@ -188,8 +191,8 @@ final class GuardMotion {
     float sign = m.right ? 1 : -1;
     arm.xRot = Mth.lerp(m.weight, arm.xRot, -.94248f + arm.xRot * .5f);
     arm.yRot = Mth.lerp(m.weight, arm.yRot, -sign * .52360f);
-    arm.z += .87f * m.impact;
-    arm.xRot += .118f * m.twist;
+    arm.z += 1.95f * m.impact;
+    arm.xRot += .195f * m.twist;
     if (sleeve != null) sleeve.copyFrom(arm);
     return () -> {
       arm.loadPose(saved);
@@ -227,17 +230,17 @@ final class GuardMotion {
             * ((m.dual() ? -.07f : -.24f) * f
                 - .13f * arc
                 - .04f * follow
-                + .09f * twist
+                + .113f * twist
                 + .018f * m.drift);
     if (m.dual()) turn += side * (.04f * arc + .04f * follow);
     // Keep the player's existing stance. Only the shoulders and wrists take the hit.
     body.yRot += turn;
-    arm.z += 1.18f * hit + side * 5 * Mth.sin(turn);
-    support.z += (m.dual() ? 1.18f * hit : 0) - side * 5 * Mth.sin(turn);
+    arm.z += 2.15f * hit + side * 5 * Mth.sin(turn);
+    support.z += (m.dual() ? 2.15f * hit : 0) - side * 5 * Mth.sin(turn);
     arm.x += side * 5 * (1 - Mth.cos(turn));
     support.x -= side * 5 * (1 - Mth.cos(turn));
-    arm.y += .32f * arc - .32f * follow + .36f * hit;
-    support.y += .25f * hit - .2f * follow;
+    arm.y += .32f * arc - .32f * follow + .43f * hit;
+    support.y += .43f * hit - .2f * follow;
     float pitch = Mth.clamp(look * .105f, -4, 4);
     float y =
         switch (m.style) {
@@ -255,11 +258,11 @@ final class GuardMotion {
           case "brace" -> .79f;
           default -> .72f;
         };
-    y += pitch + 1.45f * arc - .72f * follow - .33f * m.breath + 1.22f * hit + 1.7f * m.drop;
-    float x = (m.dual() ? -1.05f : -.52f) - (m.dual() ? 1.05f : 2.15f) * arc + .23f * m.drift - .52f * hit;
+    y += pitch + 1.05f * arc - .87f * follow - .33f * m.breath + 1.55f * hit + 1.7f * m.drop;
+    float x = (m.dual() ? -1.05f : -.52f) - (m.dual() ? 1.05f : 2.15f) * arc + .23f * m.drift - .81f * hit;
     if (m.dual()) y += .18f * arc - .20f * follow;
-    float z = -9.1f + 1.75f * hit;
-    roll += .075f * follow - .27f * arc + .029f * m.breath + .142f * twist;
+    float z = -9.1f + 3.42f * hit;
+    roll += .075f * follow - .27f * arc + .029f * m.breath + .214f * twist;
     if (m.style.equals("cross") && TwoHandGuard.firstPersonModel(p)) {
       // From eye height the pommel falls behind the hotbar. Move both shoulders
       // with the target so the grip and edge keep the same angle as the body.

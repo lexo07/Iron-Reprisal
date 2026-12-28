@@ -213,7 +213,8 @@ public final class CombatReticle {
       combatUntil = Math.max(combatUntil, owner.tickCount + 160);
     bars.show(owner.tickCount < awakeUntil);
     pointer.show(owner.tickCount < combatUntil);
-    if (SightOptions.reach.get() && (guide == null || guide.reach() != current.reach()))
+    if (!SightOptions.reach.get()) rangeText = "";
+    else if (rangeText.isEmpty() || guide == null || guide.reach() != current.reach())
       rangeText = java.math.BigDecimal.valueOf(current.reach()).setScale(2,
           java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     guide = current;
@@ -252,10 +253,10 @@ public final class CombatReticle {
   public static void render(RenderGuiLayerEvent.Pre e) {
     if (!e.getName().equals(VanillaGuiLayers.CROSSHAIR)) return;
     var mc = Minecraft.getInstance();
-    if (mc.player != owner || !visible(mc)) return;
+    if (mc.player != owner || !visible(mc) || !SightOptions.enabled.get()) return;
     // The vanilla crosshair would otherwise return as soon as item use starts.
     // ShotPreview renders in world space and stays independent of this HUD layer.
-    if (SightOptions.enabled.get() && ranged(owner)) {
+    if (ranged(owner)) {
       e.setCanceled(true);
       return;
     }
@@ -267,26 +268,19 @@ public final class CombatReticle {
     boolean points = SightOptions.guard.get()
         && (shieldItem(owner.getOffhandItem()) || shieldItem(owner.getMainHandItem()));
     boolean stamina = SightOptions.guard.get() && !PARCOOL && up && meter.stamina() < 100;
-    if (guide != null || up && SightOptions.enabled.get()) {
+    if (guide != null || up) {
       e.setCanceled(true);
       float partial = Mth.clamp(mc.getTimer().getGameTimeDeltaPartialTick(true), 0, 1);
       float handoff = leaving < 0 ? 1 : Mth.clamp(1 - (owner.tickCount - leaving + partial) / 2, 0, 1);
       visibility *= handoff;
-      float flashWeight = owner.tickCount < flashUntil
+      float flashWeight = SightOptions.feedback.get() && owner.tickCount < flashUntil
           ? Mth.sqrt((flashUntil - owner.tickCount - partial) / duration) : 0;
       boolean strike = flashWeight > 0 && (flash == Cue.HIT || flash == Cue.KILL || flash == Cue.HURT);
-      int tint = WHITE;
-      if (flashWeight > 0) {
-        int color = switch (flash) {
-          case HIT, HURT -> 0x8c1a14;
-          case KILL -> 0xe11b1b;
-          default -> 0x8296ad;
-        };
-        tint = lerpWhite(color, flashWeight);
-      }
+      // Only damage uses color. A guard or parry brightens the same white strokes.
+      int tint = strike ? lerpWhite(flash == Cue.KILL ? 0xe11b1b : 0x8c1a14, flashWeight) : WHITE;
       boolean aimed = guide != null && guide.target();
-      float growth = 1 + Mth.lerp(partial, previousAim, aim) * .14f + (strike ? flashWeight * .38f : 0);
-      int radius = Math.round(7.5f * growth);
+      float focus = Mth.lerp(partial, previousAim, aim);
+      BladeSight.Ink ink = g::fill;
       int opacity = Math.round((BASE_OPACITY + 46 * flashWeight) * (up ? 1 : pointer.value() * handoff));
       if (opacity > 0) {
         int dx = 0, dy = 0;
@@ -296,16 +290,22 @@ public final class CombatReticle {
           dx = Math.round((float) Math.sin(phase)) * offset;
           dy = Math.round((float) Math.cos(phase)) * offset;
         }
-        center(g, x + dx, y + dy, alpha(tint, opacity), aimed, strike, growth);
+        BladeSight.center(ink, x + dx, y + dy, alpha(tint, opacity), focus, aimed,
+            strike ? flashWeight : 0);
       }
       if (guide != null) {
-        if (visibility > 0) {
+        if (visibility > 0 && SightOptions.bars.get()) {
           int span = Math.round(motion.width(owner.tickCount, partial));
           float ready = up ? 1 : motion.fill(owner.tickCount, partial);
           float recovery = .55f * (1 - ready);
           float strength = visibility * (1 + Math.max(recovery, .42f * flashWeight));
           float pulse = 1 + pulse(owner.tickCount, partial);
-          range(g, x, y, span, lerpWhite(tint, 1 - recovery * .25f), radius, strength, ready, pulse);
+          int shade = lerpWhite(tint, 1 - recovery * .25f);
+          // A two-pixel bar straddles a seam. Center it on the thin strokes at even GUI scales.
+          g.pose().pushPose();
+          g.pose().translate(0, .5f, 0);
+          BladeSight.range(ink, x, y, span, shade, strength, ready, pulse, SightOptions.ends.get());
+          g.pose().popPose();
         }
         if (visibility > 0 && SightOptions.reach.get())
           g.drawString(mc.font, rangeText, x - mc.font.width(rangeText) / 2,
@@ -338,51 +338,6 @@ public final class CombatReticle {
     if (end <= start) return;
     g.fill(x - end + 1, y, x - start + 1, y + height, color);
     g.fill(x + start, y, x + end, y + height, color);
-  }
-
-  // The stops mark the full arc. Only the two lines inside them advance with recovery.
-  private static void range(GuiGraphics g, int x, int y, int span, int tint,
-      int radius, float strength, float ready, float pulse) {
-    int ink = alpha(tint, Math.round(56 * strength * pulse));
-    pair(g, x, y - 2, span + 1, span + 2, 4, ink);
-    pair(g, x, y - 2, span - 1, span, 4, ink);
-    pair(g, x, y - 3, span - 2, span, 1, ink);
-    pair(g, x, y + 2, span - 2, span, 1, ink);
-    int length = span - 5 - radius;
-    int filled = Math.round(length * ready);
-    int start = 0, last = 0;
-    for (int i = 0; i <= filled; ++i) {
-      float u = length <= 1 ? 1 : (float) i / (length - 1);
-      int base = Math.round(175 * (u * u * (3 - 2 * u)));
-      int shade = i == filled ? 0 : Math.round(strength * Math.round(base * .42f));
-      if (shade == last) continue;
-      if (last > 0)
-        pair(g, x, y - 1, radius + 1 + start, radius + 1 + i, 2, alpha(tint, last));
-      start = i;
-      last = shade;
-    }
-  }
-
-  private static void center(GuiGraphics g, int x, int y, int ink, boolean aimed,
-      boolean hit, float growth) {
-    var matrix = g.pose();
-    matrix.pushPose();
-    matrix.translate(x + .5f, y + .5f, 0);
-    float scale = Math.round(15 * growth) / 15f;
-    matrix.scale(scale, scale, 1);
-    matrix.translate(-.5f, -.5f, 0);
-    int edge = hit ? 1 : aimed ? 5 : 4;
-    if (hit) g.fill(0, 0, 1, 1, ink);
-    else pair(g, 0, 0, edge - 1, edge, 1, ink);
-    for (int s = -1; s <= 1; s += 2) {
-      pair(g, 0, s, edge, edge + 3, 1, ink);
-      if (aimed || hit) {
-        int corner = hit ? 5 : 3;
-        pair(g, 0, s * 3, corner - 1, corner + 1, 1, ink);
-        pair(g, 0, s * 2, corner, corner + 1, 1, ink);
-      }
-    }
-    matrix.popPose();
   }
 
   private static void bar(GuiGraphics g, int x, int y, float progress, float opacity) {
