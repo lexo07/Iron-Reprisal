@@ -8,15 +8,16 @@
 
 <p align="center">
   <strong>Minecraft Java 1.21.1 &nbsp;·&nbsp; NeoForge &nbsp;·&nbsp; Client and server</strong><br>
-  <a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6">Download 0.6 Beta</a> &nbsp;·&nbsp;
+  <a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6.1">Download 0.6.1 Beta</a> &nbsp;·&nbsp;
   <a href="https://www.curseforge.com/minecraft/mc-mods/iron-reprisal/gallery">CurseForge gallery</a> &nbsp;·&nbsp;
-  <a href="https://github.com/lexo07/Iron-Reprisal/releases/download/v0.6/iron-reprisal-0.6.mp4">Gameplay video (1:07)</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 You can block with a sword, axe, mace or trident. Time it just right and you’ll stun the attacker. You can even knock a skeleton’s arrow back at it.
 
-**Iron Reprisal works on its own.** Put the [0.6 Beta JAR](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6) in your `mods` folder. In multiplayer, install the same file on the server and on each player’s computer.
+**Installation** · Put Iron Reprisal in your `mods` folder. In multiplayer, install the same version on the server and each player’s computer. No other mods are required.
+
+**Already using Mallard Guard?** Remove it before starting Minecraft. Both mods handle blocking and parrying, so NeoForge won’t load them together.
 
 ## Blocking and parrying
 
@@ -57,12 +58,12 @@ Under **Mods → Iron Reprisal → Config → Client settings**, you can switch 
 
 ## Recommended
 
-- **[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy)** - adds first-person hand animations for guards, parries and shield bashes.
+- **[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy)** - animates your hands in first person when you guard, parry or bash with a shield.
 - **ParCool** - lets guarding and movement draw from the same stamina bar.
 
 ## Compatibility
 
-- **Hackers & Slashers** - Iron Reprisal reads weapon reach, attack timing and handedness in beta 3 and beta 4. HnS controls your attacks and idle poses.
+- **Hackers & Slashers** - the crosshair follows your weapon’s reach and attack timing. You can guard with both hands on a two-handed weapon. HnS still controls your attacks and idle stance. Tested with beta 3 and the beta 4 snapshot.
 - **Spartan Shields Unofficial** - light and tower shields have their own bash speeds, damage and knockback.
 - **Spartan Weaponry Unofficial** - weapons marked as two-handed in HnS use both hands to guard when your offhand is empty.
 - **Gilded Fate** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a stun.

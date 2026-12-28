@@ -75,6 +75,10 @@ See [Rules.java](src/main/java/io/github/lexlavelock/ironreprisal/Rules.java) fo
 
 ## Modpack support
 
+Use one guard mod. As of 0.6.1, NeoForge rejects every version of `mallardguard` alongside `iron_reprisal` on the client and dedicated server. When updating a pack, remove Mallard Guard and any add-ons that require it. Punchy and Hackers & Slashers are optional.
+
+To check a first-person report, try an iron sword with an empty offhand. Compare idle, hold **Guard Only**, then release. In HnS beta 3 and the beta 4 snapshot, Player Animation Library can draw the player model in first person. In this view Iron Reprisal adjusts the one-handed grip during the guard when Punchy is installed. Check the same sequence in third person to distinguish a camera issue from a problem with the guard itself.
+
 - Copy a [shield profile](src/main/resources/data/iron_reprisal/iron_reprisal/shields) into `data/<namespace>/iron_reprisal/shields/` in a data pack. Choose either an item or a tag. You can override the bash damage, reach, cooldown, knockback and stamina cost.
 - Use the [item tags](src/main/resources/data/iron_reprisal/tags/item) to add weapons, exclude items or give a right-click ability priority over guarding.
 - Add enemies that should resist stagger to [stagger_immune](src/main/resources/data/iron_reprisal/tags/entity_type/stagger_immune.json).
@@ -101,4 +105,4 @@ For a build that supports both Hackers & Slashers versions, put beta 4 and HnScr
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The release file is `build/libs/iron-reprisal-neoforge-1.21.1-0.6.jar`. Run `testGuard` for timing, guard recovery and overlapping hits. Run `checkMod` to verify the metadata, mixins, assets and Punchy animations. The build also rejects embedded JARs, HnS scripts, HnS resources and mixins targeting HnS classes.
+The release file is `build/libs/iron-reprisal-neoforge-1.21.1-0.6.1.jar`. Run `testGuard` for timing, guard recovery and overlapping hits. Run `checkMod` to verify the metadata, mixins, assets and Punchy animations. The build also rejects embedded JARs, HnS scripts, HnS resources and mixins targeting HnS classes.

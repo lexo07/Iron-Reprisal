@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.49-beta'
 }
 
-version = '0.6'
+version = '0.6.1'
 group = 'io.github.lexlavelock'
 base.archivesName = 'iron-reprisal-neoforge-1.21.1'
 
@@ -83,10 +83,17 @@ def checkMod = tasks.register('checkMod') {
                 if (!entry?.size) throw new GradleException("Missing ${path}")
                 zip.getInputStream(entry).withCloseable { it.getText('UTF-8') }
             }
-            def meta = read('META-INF/neoforge.mods.toml').split('\\[\\[dependencies\\.')[0]
+            def sections = read('META-INF/neoforge.mods.toml').split('\\[\\[dependencies\\.iron_reprisal\\]\\]')
+            def meta = sections[0]
             if (meta.count('[[mods]]') != 1 || !meta.contains('modId="iron_reprisal"') ||
                     !meta.contains('version="' + project.version + '"')) {
                 throw new GradleException('Unexpected Iron Reprisal metadata')
+            }
+            def conflicts = sections.drop(1).findAll { it.contains('modId="mallardguard"') }
+            if (conflicts.size() != 1 || !['type="incompatible"', 'versionRange="*"', 'side="BOTH"'].every {
+                conflicts[0].contains(it)
+            }) {
+                throw new GradleException('Mallard Guard must be marked incompatible on both sides')
             }
             adapters.keySet().each { name ->
                 if (!zip.getEntry("io/github/lexlavelock/ironreprisal/client/" + name + ".class"))

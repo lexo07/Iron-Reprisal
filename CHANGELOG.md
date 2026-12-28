@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.1 Beta](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6.1)
+
+### First-person blocking
+
+- Fixed a one-handed sword guard that left the blade low and nearly edge-on with Punchy and Hackers & Slashers installed. The sword now comes up across your view as you block. Third-person poses and HnS attacks are unchanged.
+
+### Compatibility
+
+- NeoForge now stops at startup if you have both Iron Reprisal and Mallard Guard installed. Both mods handle blocking and parrying. Remove Mallard Guard to use Iron Reprisal.
+
+Replace the 0.6 JAR with 0.6.1 on the client and server.
+
 ## [0.6 Beta](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6)
 
 If you already installed 0.6, replace the old JAR on your client and server. The version number stays the same.
@@ -15,10 +27,6 @@ If you already installed 0.6, replace the old JAR on your client and server. The
 
 - Weapons recoil when they block a hit and push back on a perfect parry.
 - The crosshair closes into a diamond when a target is in reach. Choose arrows, lines or no end markers in Client settings.
-
-[Watch the 67-second demo](https://github.com/lexo07/Iron-Reprisal/releases/download/v0.6/iron-reprisal-0.6.mp4) · [CurseForge gallery](https://www.curseforge.com/minecraft/mc-mods/iron-reprisal/gallery)
-
-Recorded with Minecraft 1.21.1, NeoForge and Iron Reprisal only.
 
 ## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4) · Legacy prerelease
 

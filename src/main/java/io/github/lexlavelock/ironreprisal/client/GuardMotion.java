@@ -111,6 +111,15 @@ final class GuardMotion {
     return m.weight * (m.style.equals("cross") ? .365f : .41f) - .138f * m.twist;
   }
 
+  // HnS can draw the player model instead of Punchy's view arms. In that pass the
+  // item bone has already been moved into the palm. Turn at that pivot, following
+  // the arm's raise and release, so the guard shows the face of the blade.
+  static void viewGrip(Frame frame, com.mojang.blaze3d.vertex.PoseStack poses) {
+    if (frame == null || frame.dual() || frame.weight <= 0) return;
+    poses.mulPose(com.mojang.math.Axis.XP.rotation(-.45f * frame.weight));
+    poses.mulPose(com.mojang.math.Axis.YP.rotation((frame.right ? .72f : -.72f) * frame.weight));
+  }
+
   static void grip(Player player, com.mojang.blaze3d.vertex.PoseStack stack, float partial) {
     if (!Hands.posing(player, net.minecraft.world.InteractionHand.MAIN_HAND)) return;
     Frame frame = Hands.weaponFrame(player, partial);
@@ -263,7 +272,16 @@ final class GuardMotion {
     if (m.dual()) y += .18f * arc - .20f * follow;
     float z = -9.1f + 3.42f * hit;
     roll += .075f * follow - .27f * arc + .029f * m.breath + .214f * twist;
-    if (m.style.equals("cross") && TwoHandGuard.firstPersonModel(p)) {
+    if (!m.dual() && TwoHandGuard.firstPersonModel(p)) {
+      // At eye height the body pose points the tip back at the camera. Keep
+      // the elbow out of view and the wrist just below the line of sight.
+      arm.x -= side * 1.25f * f;
+      arm.z -= 2 * f;
+      x -= 1.6f;
+      y += 1.05f;
+      z -= 2;
+      roll -= .55f;
+    } else if (m.style.equals("cross") && TwoHandGuard.firstPersonModel(p)) {
       // From eye height the pommel falls behind the hotbar. Move both shoulders
       // with the target so the grip and edge keep the same angle as the body.
       float lift = 2.15f * f;

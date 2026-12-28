@@ -68,9 +68,18 @@ public final class HeldHandoff {
     }
   }
 
-  public static HeldHandoff item(Player p, PoseStack poses) {
+  public static HeldHandoff item(Player p, InteractionHand hand, PoseStack poses) {
+    if (!Hands.posing(p, hand)) return null;
+    if (TwoHandGuard.firstPersonModel(p)) {
+      if (net.neoforged.fml.ModList.get().isLoaded("punchy")) {
+        float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        GuardMotion.viewGrip(Hands.weaponFrame(p, partial), poses);
+      }
+      return null;
+    }
+    if (hand != InteractionHand.MAIN_HAND) return null;
     HeldHandoff state = players.get(p);
-    if (state == null || !state.began || !Hands.posing(p, InteractionHand.MAIN_HAND)) return null;
+    if (state == null || !state.began) return null;
     state.began = false;
     float partial = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
     state.sample(p, poses, p.tickCount + (double) partial, Hands.guarding(p));
