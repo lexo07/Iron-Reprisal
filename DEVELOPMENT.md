@@ -119,6 +119,6 @@ For a build that supports both Hackers & Slashers versions, put beta 4 and HnScr
 
 If you already have the mods installed, pass the folder to Gradle with `-PmodsDir="/path/to/mods"` instead. The first build needs an internet connection to download Gradle and the development dependencies.
 
-The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-1.0.6.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry crosshair spacing, spark motion, guard recoil and stun recovery. `checkMod` verifies the mod ID, version, icon, mixin classes, particle textures, sound files and the timing of left- and right-handed Punchy bashes.
+The standalone build produces `build/libs/iron-reprisal-neoforge-1.21.1-0.6.jar`. The build runs `testGuard` to check parry timing, guard recovery, quick releases, overlapping hits, stamina, swing geometry, crosshair spacing, spark motion, guard recoil and stun recovery. `checkMod` verifies the mod ID, version, icon, mixin classes, particle textures, sound files and the timing of left- and right-handed Punchy bashes.
 
 For the Ember & Iron pack, pass `-PcombatPack=true`. HnS Integration uses the 2.x version range. Install just one build. Remove older versions of Ember & Iron Local Effects to see the built-in particles.

@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.6](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.6)
+## [0.6](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6)
 
 ### Changes
 

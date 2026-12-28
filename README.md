@@ -19,7 +19,7 @@
 <p align="center"><img src="docs/perfect-parry-side.gif" width="576" alt="A tower shield catches an axe. The vindicator stumbles back with stars circling its head."></p>
 
 <p align="center">
-  <a href="https://github.com/lexo07/Iron-Reprisal/releases/download/v1.0.6/iron-reprisal-1.0.6.mp4"><strong>Watch the full combat demo</strong></a> &nbsp;·&nbsp; 1 min 28 sec &nbsp;·&nbsp; 60 fps &nbsp;·&nbsp; Silent MP4 &nbsp;·&nbsp; 18.7 MB
+  <a href="https://github.com/lexo07/Iron-Reprisal/releases/download/v0.6/iron-reprisal-0.6.mp4"><strong>Watch the full combat demo</strong></a> &nbsp;·&nbsp; 1 min 28 sec &nbsp;·&nbsp; 60 fps &nbsp;·&nbsp; Silent MP4 &nbsp;·&nbsp; 18.7 MB
 </p>
 
 ## Block or parry
