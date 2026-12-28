@@ -8,7 +8,7 @@
 
 <p align="center">
   <strong>Minecraft Java 1.21.1 &nbsp;·&nbsp; NeoForge &nbsp;·&nbsp; Singleplayer and multiplayer</strong><br>
-  <a href="https://github.com/lexo07/Iron-Reprisal/releases/latest"><strong>Download Iron Reprisal</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6"><strong>Download Iron Reprisal 0.6 Beta</strong></a> &nbsp;·&nbsp;
   <a href="DEVELOPMENT.md">Settings and setup</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
   <a href="#playing-with-other-mods">Optional mods</a>
@@ -120,7 +120,7 @@ Prefer the vanilla crosshair? Open **Mods → Iron Reprisal → Config → Clien
 
 ## Installation and controls
 
-Put the [Iron Reprisal JAR for NeoForge 1.21.1](https://github.com/lexo07/Iron-Reprisal/releases/latest) in your `mods` folder. In multiplayer, the server and every player need the same version. All the mods below are optional.
+Put the [Iron Reprisal 0.6 Beta](https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6) in your `mods` folder. In multiplayer, the server and every player need the same version. All the mods below are optional.
 
 If your weapon already uses right-click for an ability, hold **Mouse 5** to guard. To change the key, open **Options → Controls → Key Binds → Iron Reprisal → Guard Only**.
 
@@ -139,6 +139,6 @@ If your weapon already uses right-click for an ability, hold **Mouse 5** to guar
 - **EMF Compat Core** - keeps guard poses in sync with custom player models.
 - **Fresh Animations and Entity Model Features** - supported mobs keep their custom models when they stagger.
 - **HnS Integration** - a glint on the attacker’s hand warns you about an incoming swing.
-- **[Gilded Fate](https://github.com/lexo07/Gilded-Fate)** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a stun. The shot guide accounts for projectile speed bonuses.
+- **Gilded Fate** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a stun. The shot guide accounts for projectile speed bonuses.
 
 [Settings and modpack setup](DEVELOPMENT.md) · [Sound credits](src/main/resources/IRON-REPRISAL-SOUNDS.txt) · [License](LICENSE)
