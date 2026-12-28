@@ -16,7 +16,7 @@
 - Turning off the combat crosshair now keeps the vanilla crosshair visible while guarding.
 - Fixed fully charged bars touching the end markers.
 
-## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4)
+## [1.0.4](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.4) · Legacy prerelease
 
 ### Changes
 
@@ -29,7 +29,7 @@
 - Fixed a second jolt on impact in first person.
 - Fixed shields dropping between hits when you held the separate guard key.
 
-## [1.0.3](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.3)
+## [1.0.3](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.3) · Legacy prerelease
 
 ### Features
 
@@ -44,7 +44,7 @@
 - Fixed two-handed weapons jumping between their ready pose and guard, especially after a quick tap.
 - Extending a stun now keeps the mob in its resting pose without repeating the initial drop.
 
-## [1.0.2](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.2)
+## [1.0.2](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.2) · Legacy prerelease
 
 ### Features
 
@@ -66,7 +66,7 @@
 - Swapping out a shield during windup stops the bash animation.
 - Removed the glow around the edges of the impact flash.
 
-## [1.0.1](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.1)
+## [1.0.1](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.1) · Legacy prerelease
 
 ### Changes
 
@@ -79,7 +79,7 @@
 - Fixed the shot guide disappearing while aiming a loaded crossbow or drawing a bow in the off hand.
 - The shot guide now stays gray-white with shaders on.
 
-## [1.0.0](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.0)
+## [1.0.0](https://github.com/lexo07/Iron-Reprisal/releases/tag/v1.0.0) · Legacy prerelease
 
 ### Added
 
