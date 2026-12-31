@@ -42,27 +42,6 @@
 ## FAQ
 
 <details>
-<summary><strong>Can I parry without a shield?</strong></summary>
-
-Yes. Swords, axes, maces and tridents can all parry.
-
-</details>
-
-<details>
-<summary><strong>How do I guard if my weapon already uses right-click?</strong></summary>
-
-Use the Guard Only key. It defaults to Mouse 5 and you can rebind it in Controls.
-
-</details>
-
-<details>
-<summary><strong>Can I keep the vanilla crosshair?</strong></summary>
-
-Yes. You can switch back in Client Settings and still use the shot guide.
-
-</details>
-
-<details>
 <summary><strong>Will you port Iron Reprisal to Fabric or other Minecraft versions?</strong></summary>
 
 I’m focusing on NeoForge 1.21.1 for now. I’d consider a Fabric port if enough people want one.
