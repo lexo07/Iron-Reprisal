@@ -11,7 +11,7 @@
 
 <p align="center"><strong><a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6.1">Download 0.6.1 Beta</a></strong> · NeoForge 1.21.1 · Client and server<br>No other mods required. Incompatible with Mallard Guard.</p>
 
-<p align="center"><a href="docs/showcase/parry.gif"><img src="docs/showcase/parry.gif" alt="A sword parry in first person" width="368"></a> <a href="docs/showcase/perfect-side.gif"><img src="docs/showcase/perfect-side.gif" alt="A perfect parry from the side" width="368"></a><br><em>Sword parries in first and third person</em></p>
+<p align="center"><a href="docs/showcase/turnaside.gif"><img src="docs/showcase/turnaside.gif" alt="Parrying a husk’s sword strike in a birch forest" width="686"></a></p>
 
 ## Features
 
@@ -21,23 +21,25 @@
 - Shield bashes, knockback, stuns and reflected damage
 - Guard breaks, stamina costs and recovery
 
-<p align="center"><a href="docs/showcase/arrow.gif"><img src="docs/showcase/arrow.gif" alt="Returning a skeleton’s arrow with a sword" width="368"></a> <a href="docs/showcase/bash-side.gif"><img src="docs/showcase/bash-side.gif" alt="A shield bash knocking a husk back" width="368"></a><br><em>Arrow deflection and shield bashing</em></p>
+<p align="center"><a href="docs/showcase/defend.gif"><img src="docs/showcase/defend.gif" alt="A shield parry stunning a husk" width="368"></a> <a href="docs/showcase/riposte.gif"><img src="docs/showcase/riposte.gif" alt="A sword parry knocking a husk back" width="368"></a><br><em>Shield and sword parries</em></p>
 
 - First-person and third-person guard animations
 - A customizable crosshair for attack reach, swing width, charge and recovery
 - Shot guides for bows and crossbows
 - A separate guard key for items with a right-click action
 
-<p align="center"><a href="docs/showcase/bow-guide.png"><img src="docs/showcase/bow-guide.png" alt="A bow drawn with the shot guide visible" width="760"></a><br><em>Bow shot guide</em></p>
-
 ## Recommended
 
-[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy) for first-person animations and ParCool for shared stamina.
+- [ParCool!](https://www.curseforge.com/minecraft/mc-mods/parcool)
+- [Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy)
 
 ## Compatibility
 
-- <strong>Weapons and shields</strong> · Hackers &amp; Slashers, Spartan Shields Unofficial and Spartan Weaponry Unofficial
-- <strong>Gear and player models</strong> · Gilded Fate and EMF Compat Core
+- [EMF Compat Core](https://www.curseforge.com/minecraft/mc-mods/emf-compat-core)
+- [Gilded Fate](https://github.com/lexo07/Iron-Reprisal/blob/main/GUIDE.md#compatibility)
+- [Hackers ’n Slashers](https://www.curseforge.com/minecraft/mc-mods/hackers-n-slashers)
+- [Spartan Shields Unofficial](https://www.curseforge.com/minecraft/mc-mods/spartan-shields-unofficial)
+- [Spartan Weaponry Unofficial](https://www.curseforge.com/minecraft/mc-mods/spartan-weaponry-unofficial)
 
 ## FAQ
 
