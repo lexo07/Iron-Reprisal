@@ -7,67 +7,73 @@
   <a href="https://github.com/lexo07/Iron-Reprisal/issues?q=is%3Aissue+is%3Aopen" title="Issues"><picture><source media="(max-width: 1099px)" srcset="docs/buttons/issues-compact.png"><img src="docs/buttons/issues.png" alt="Issues" height="40"></picture></a>
 </p>
 
-<p align="center">
-  <strong>Minecraft Java 1.21.1 &nbsp;·&nbsp; NeoForge &nbsp;·&nbsp; Client and server</strong><br>
-  <a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6.1">Download 0.6.1 Beta</a> &nbsp;·&nbsp;
-  <a href="https://www.curseforge.com/minecraft/mc-mods/iron-reprisal/gallery">CurseForge gallery</a> &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+<p align="center">Block with your weapon, parry incoming attacks and knock arrows back at whoever shot them.</p>
 
-You can block with a sword, axe, mace or trident. Time it just right and you’ll stun the attacker. You can even knock a skeleton’s arrow back at it.
+<p align="center"><strong><a href="https://github.com/lexo07/Iron-Reprisal/releases/tag/v0.6.1">Download 0.6.1 Beta</a></strong> · NeoForge 1.21.1 · Client and server<br>No other mods required. Incompatible with Mallard Guard.</p>
 
-**Installation** · Put Iron Reprisal in your `mods` folder. In multiplayer, install the same version on the server and each player’s computer. No other mods are required.
+<p align="center"><a href="docs/showcase/parry.gif"><img src="docs/showcase/parry.gif" alt="A sword parry in first person" width="368"></a> <a href="docs/showcase/perfect-side.gif"><img src="docs/showcase/perfect-side.gif" alt="A perfect parry from the side" width="368"></a><br><em>Sword parries in first and third person</em></p>
 
-**Already using Mallard Guard?** Remove it before starting Minecraft. Both mods handle blocking and parrying, so NeoForge won’t load them together.
+## Features
 
-## Blocking and parrying
+- Blocking with swords, axes, maces, tridents and shields
+- Timed parries and perfect parries
+- Directional arrow deflection
+- Shield bashes, knockback, stuns and reflected damage
+- Guard breaks, stamina costs and recovery
 
-Face the attacker and hold **right-click**. If you have a shield in your offhand, you’ll raise it first. For items that already use right-click, hold **Mouse 5**. You can rebind **Guard Only** in Controls.
+<p align="center"><a href="docs/showcase/arrow.gif"><img src="docs/showcase/arrow.gif" alt="Returning a skeleton’s arrow with a sword" width="368"></a> <a href="docs/showcase/bash-side.gif"><img src="docs/showcase/bash-side.gif" alt="A shield bash knocking a husk back" width="368"></a><br><em>Arrow deflection and shield bashing</em></p>
 
-| Time from raising your guard to impact | Result |
-| --- | --- |
-| Under 200 ms | **Perfect parry.** Stop the hit, stun the attacker and return half the melee damage, up to 25 damage. |
-| 200 ms to just under 350 ms | **Parry.** Stop the hit and push the attacker back. |
-| 350 ms or more | **Block.** A shield stops the full hit. A weapon blocks 60% of the damage. |
+- First-person and third-person guard animations
+- A customizable crosshair for attack reach, swing width, charge and recovery
+- Shot guides for bows and crossbows
+- A separate guard key for items with a right-click action
 
-Stars above a mob’s head mean it’s stunned. A weapon stuns for **750 ms**. A shield stuns for **1,500 ms** and can catch other enemies up to five blocks in front of you. Some mobs resist stuns.
-
-**Three blocks break your guard.** The third hit is still covered. Lower your guard to recover one block every two seconds. A parry costs no blocks. With a shield equipped, the small shields above your crosshair show how many blocks you have left.
-
-<details>
-<summary>Stamina and recovery</summary>
-
-An ordinary block costs 20% of your stamina bar. Holding guard past the parry window costs another 5% per second. Running out of stamina also breaks your guard. After a break, there’s a 750 ms delay before recovery starts.
-
-If you raise your guard too early, you spend 10 stamina and have to wait 500 ms before you can parry again. You can still block. A successful parry protects you from follow-up hits for 250 ms.
-
-All timings use the default settings at 20 server ticks per second.
-
-</details>
-
-## Shield bash
-
-**Left-click with your shield raised** to knock an enemy away. A Minecraft shield hits after 300 ms, deals 3 damage and takes 2,500 ms to recharge. Light shields strike sooner. Tower shields hit harder.
-
-## Crosshair and shot guide
-
-The arrows mark the width of your swing. The side bars fill as your attack recovers or charges. The center closes into a diamond when an enemy is in reach and flashes red when you land a hit.
-
-Draw a bow or load a crossbow to see where the shot should land. To return an incoming arrow, aim where you want it to go and parry just before it reaches you.
-
-Under **Mods → Iron Reprisal → Config → Client settings**, you can switch back to the vanilla crosshair and keep the shot guide. You can also change the bar ends or turn off the sparks.
+<p align="center"><a href="docs/showcase/bow-guide.png"><img src="docs/showcase/bow-guide.png" alt="A bow drawn with the shot guide visible" width="760"></a><br><em>Bow shot guide</em></p>
 
 ## Recommended
 
-- **[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy)** - animates your hands in first person when you guard, parry or bash with a shield.
-- **ParCool** - lets guarding and movement draw from the same stamina bar.
+[Punchy](https://www.curseforge.com/minecraft/mc-mods/punchy) for first-person animations and ParCool for shared stamina.
 
 ## Compatibility
 
-- **Hackers & Slashers** - the crosshair follows your weapon’s reach and attack timing. You can guard with both hands on a two-handed weapon. HnS still controls your attacks and idle stance. Tested with beta 3 and the beta 4 snapshot.
-- **Spartan Shields Unofficial** - light and tower shields have their own bash speeds, damage and knockback.
-- **Spartan Weaponry Unofficial** - weapons marked as two-handed in HnS use both hands to guard when your offhand is empty.
-- **Gilded Fate** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a stun.
-- **EMF Compat Core** - keeps guard poses in sync with custom player models.
+- <strong>Weapons and shields</strong> · Hackers &amp; Slashers, Spartan Shields Unofficial and Spartan Weaponry Unofficial
+- <strong>Gear and player models</strong> · Gilded Fate and EMF Compat Core
 
-[Settings and modpack setup](DEVELOPMENT.md) · [Report a bug](https://github.com/lexo07/Iron-Reprisal/issues) · [Sound credits](src/main/resources/IRON-REPRISAL-SOUNDS.txt) · [License](LICENSE)
+## FAQ
+
+<details>
+<summary><strong>Can I parry without a shield?</strong></summary>
+
+Yes. Swords, axes, maces and tridents can all parry.
+
+</details>
+
+<details>
+<summary><strong>How do I guard if my weapon already uses right-click?</strong></summary>
+
+Use the Guard Only key. It defaults to Mouse 5 and you can rebind it in Controls.
+
+</details>
+
+<details>
+<summary><strong>Can I keep the vanilla crosshair?</strong></summary>
+
+Yes. You can switch back in Client Settings and still use the shot guide.
+
+</details>
+
+<details>
+<summary><strong>Will you port Iron Reprisal to Fabric or other Minecraft versions?</strong></summary>
+
+I’m focusing on NeoForge 1.21.1 for now. I’d consider a Fabric port if enough people want one.
+
+</details>
+
+<details>
+<summary><strong>Did you use AI to make Iron Reprisal?</strong></summary>
+
+Yes. I used AI to help write and test the code. I’m happy to go into more detail on [Discord](https://discord.gg/CzkPEhrVDC).
+
+</details>
+
+<p align="center"><a name="block-or-parry" href="GUIDE.md#blocking-and-parrying">Controls and timing</a> · <a href="https://www.curseforge.com/minecraft/mc-mods/iron-reprisal/gallery">Gallery</a> · <a href="DEVELOPMENT.md">Settings</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="src/main/resources/IRON-REPRISAL-SOUNDS.txt">Sound credits</a> · <a href="LICENSE">License</a></p>
