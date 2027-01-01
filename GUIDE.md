@@ -53,7 +53,6 @@ Under **Mods → Iron Reprisal → Config → Client settings**, you can switch 
 - **Hackers & Slashers** - the crosshair follows your weapon’s reach and attack timing. You can guard with both hands on a two-handed weapon. HnS still controls your attacks and idle stance. Tested with beta 3 and the beta 4 snapshot.
 - **Spartan Shields Unofficial** - light and tower shields have their own bash speeds, damage and knockback.
 - **Spartan Weaponry Unofficial** - weapons marked as two-handed in HnS use both hands to guard when your offhand is empty.
-- **Gilded Fate** - shield rarity and Ruby gems can increase bash damage. Moonstone can extend a stun.
 - **EMF Compat Core** - keeps guard poses in sync with custom player models.
 
 [Settings and modpack setup](DEVELOPMENT.md) · [Report a bug](https://github.com/lexo07/Iron-Reprisal/issues) · [Sound credits](src/main/resources/IRON-REPRISAL-SOUNDS.txt) · [License](LICENSE)

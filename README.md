@@ -36,7 +36,6 @@
 ## Compatibility
 
 - [EMF Compat Core](https://www.curseforge.com/minecraft/mc-mods/emf-compat-core)
-- [Gilded Fate](https://github.com/lexo07/Iron-Reprisal/blob/main/GUIDE.md#compatibility)
 - [Hackers ’n Slashers](https://www.curseforge.com/minecraft/mc-mods/hackers-n-slashers)
 - [Spartan Shields Unofficial](https://www.curseforge.com/minecraft/mc-mods/spartan-shields-unofficial)
 - [Spartan Weaponry Unofficial](https://www.curseforge.com/minecraft/mc-mods/spartan-weaponry-unofficial)

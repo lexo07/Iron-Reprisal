@@ -19,7 +19,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-/** A hot chip at the point of contact. Temper's trail follows the actual flight between ticks. */
+/** Each chip leaves a trail between its positions on consecutive ticks. */
 @EventBusSubscriber(modid = IronReprisal.ID, value = Dist.CLIENT)
 public final class Contact extends ImpactSprite {
   @FunctionalInterface
@@ -126,7 +126,7 @@ public final class Contact extends ImpactSprite {
     return first;
   }
 
-  // Let the lower filings skip once on a solid surface, as they do on Temper's anvil.
+  // Let the lower filings skip once on a solid surface.
   @Override public void move(double dx, double dy, double dz) {
     if (!canSkip || dy >= 0) {
       super.move(dx, dy, dz);

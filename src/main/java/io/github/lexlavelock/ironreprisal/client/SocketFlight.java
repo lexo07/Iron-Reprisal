@@ -10,7 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
-/** Optional Gilded Fate link. Its server applies each projectile speed bonus separately. */
+/** Apply each projectile speed bonus separately to match the server calculation. */
 final class SocketFlight {
   private record Link(DataComponentType<List<String>> sockets, Method stat, Object flight, Object velocity) {}
   private static Link link = find();

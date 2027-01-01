@@ -25,7 +25,7 @@ Open **Mods → Iron Reprisal → Config → Client settings** or edit `config/i
 
 ### Shot guide
 
-The guide estimates the center shot, including bow draw, arrow drop, water drag and projectile speed bonuses from Gilded Fate. A loaded firework uses its average fuse time. Multishot shows the middle shot. Weapons that replace vanilla launch physics may land elsewhere.
+The guide accounts for bow draw, arrow drop and water drag. A loaded firework uses its average fuse time. Multishot shows the middle shot. Weapons that replace vanilla launch physics may land elsewhere.
 
 ### Attack warnings
 
